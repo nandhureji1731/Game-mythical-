@@ -1,0 +1,24 @@
+{
+  "name": "malabar",
+  "version": "1.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && node offline.mjs",
+    "test": "vitest run",
+    "preview": "vite preview",
+    "smoke": "node campaign.mjs",
+    "offline-test": "node offline-test.mjs"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.2.2",
+    "vitest": "^4.0.8",
+    "playwright-core": "^1.56.0",
+    "prettier": "^3.6.2"
+  }
+}
+

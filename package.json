@@ -1,24 +1,2 @@
-{
-  "name": "malabar",
-  "version": "1.2.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build && node offline.mjs",
-    "test": "vitest run",
-    "preview": "vite preview",
-    "smoke": "node campaign.mjs",
-    "offline-test": "node offline-test.mjs"
-  },
-  "dependencies": {
-    "phaser": "3.90.0"
-  },
-  "devDependencies": {
-    "typescript": "~5.9.3",
-    "vite": "^7.2.2",
-    "vitest": "^4.0.8",
-    "playwright-core": "^1.56.0",
-    "prettier": "^3.6.2"
-  }
-}
+{"name":"guardians-of-aetheria","version":"2.0.0","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc && vite build && node offline.mjs","preview":"vite preview","test":"vitest run aetheria"},"dependencies":{"three":"0.180.0","@dimforge/rapier3d-compat":"0.17.3"},"devDependencies":{"@types/three":"0.180.0","typescript":"~5.9.3","vite":"^7.2.2","vitest":"^4.0.8","prettier":"^3.6.2"}}
 

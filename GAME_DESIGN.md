@@ -1,44 +1,19 @@
-# The Lost Legacy · Secrets of Malabar
+# Guardians of Aetheria · Campaign design
 
-Grandfather asks Arjun to retrace the journey of a travelling library. The ten trials teach the player to read evidence, carry the memory of earlier puzzles and decide what knowledge is worth preserving.
+| Region | Inspiration | Key scenery | Legendary | Mythical |
+| --- | --- | --- | --- | --- |
+| Verdanara | Kerala | Timber galleries, palms and reflective channels | Vanaraksha, Neelashakti, Garudon, Vidyudra, Agnivardhan | Hridaya, Chandrika, Amrithara |
+| Himavara | Sikkim | Snow slopes, high lakes, pine and tiered roofs | Himarok, Vayuraj, Shwetara, Frostharn, Meghadrake | Kalashira, Auralis, Shunyara |
+| Meghavanya | Meghalaya | Root arches, bamboo and limestone | Meghara, Varshalon, Vrikshon, Nimbara, Guhaeron | Indrava, Swapnara, Pranavya |
+| Sahyadria | Maharashtra | Basalt watchtowers, coastal paths and ramparts | Shilavardhan, Rudrakar, Vajrakesh, Lohagar, Samudrion | Mahakaalor, Tejashra, Dharanox |
+| Aranyapura | Karnataka | Granite ridges, columned courts and an observatory | Simharon, Gajendrax, Mayurion, Rakthara, Naksharon | Aetherion, Ananthara, Srishtara |
 
-## Campaign
+Ten chapter areas per region form an ordered journey. The atlas connects unlocked areas. The five named village hubs in each region each serve a pair of chapters. Each chapter has two field inscriptions, one gate trial, a guardian, wild habitats and two optional requests. The third through seventh gates use the legendary roster. The eighth through tenth use the mythical roster.
 
-| Chapter | Main activity | Reward |
-|---|---|---|
-| The Forgotten Tharavadu | Sort the four house marks by time of day | House seal and manuscript |
-| The Whispering Forest | Read illuminated inscriptions and match their shadows to the manuscript | Forest seal and map |
-| Secrets of the Backwaters | Cross by ferry and swimming, then signal and choose a channel | Water seal |
-| Temple of the Four Elements | Reach moving platforms and order the pumps | Elemental seal |
-| The Caves of Echoes | Climb, illuminate and play a phrase with visual pitch cues | Echo seal |
-| The Monsoon Curse | Survive rising water and operate the drains | Storm seal |
-| The Fallen Fortress | Climb towers and rotate three concentric discs | Fortress seal |
-| Realm of the Guardians | Answer three questions using earlier records | Guardian seal |
-| The Buried Kingdom | Fit eight owned seals into the two halves of a key | Treasure key |
-| The Lost Legacy | Activate three lines with the history of the journey | Hridayamani and homecoming |
+Species share twelve anatomy families. Regional names, rarity, traits, stats, profiles, elemental attacks, crests and colours vary. Each creature has Rush, Ward, Surge and Eclipse variants. Transformation changes the model, size and stats at levels 6 and 14 with bond thresholds and crystals. These are forms of the same species. Collection membership is independent of each regional party.
 
-## Extended routes in 1.2
+The rendering path uses Three.js, generated geometry and noise maps, instanced vegetation, a sky shader, fog, inverse-square lantern light, shadows, depth reconstruction, screen-space light shafts and a custom post pass. The water shader supplies reflected views and Fresnel weighting when enabled. Low uses simplified water. Cinematic targets 1.5 times the capped output dimensions. HDR depends on float render target support. Rapier simulates thrown orbs and tests camera rays. Character locomotion uses terrain samples and analytic obstacles.
 
-Each route crosses two barriers between three districts. A rubbing on a raised platform unlocks a mechanism. Each mechanism supports undo, reset and layered hints. The final trial continues to use the chapter’s original inscriptions and rewards.
+The original storyline informs Verdanara. New journeys can claim a starting bonus for completed 1.2 chapters on the same browser origin. The earlier save slot remains separate. Aetheria stores its own versioned record in IndexedDB with local storage fallback. Continue restores the current chapter at its sanctuary. Battle turns and unsolved mechanisms are transient.
 
-| Chapter | First gate | Second gate | Enemy | Trap |
-|---|---|---|---|---|
-| House | Spice ledger | Gallery lamps | Rafter bat | Spice press |
-| Forest | Tangled roots | Orchid path | Briar cat | Thorn bloom |
-| Backwaters | Shoals | Ballast jars | Reed serpent | Tidal spout |
-| Elements | Temper the kiln | Wind vanes | Cinder beetle | Fire vent |
-| Caves | Hanging chimes | Split harmonics | Echo moth | Falling quartz |
-| Monsoon | Drain the mill | Flood diversion | Rain spectre | Thunder strike |
-| Fortress | Semaphore towers | Missing watch | Brass sentry | Chain blade |
-| Guardians | Dream crossing | Mask procession | Veil owl | Spirit ray |
-| Kingdom | Mercury engine | Buried orrery | Clockwork scorpion | Piston |
-| Legacy | Archivist’s oath | Last constellation | Shard dragon | Sun column |
-
-## Decisions
-
-- The chapters are extended side-scrolling routes. The stable camp, trial and door positions make backtracking predictable. Each chapter has a keepsake off the main walking line. The map deliberately omits its position.
-- Damage allows a recovery period. Death and retry preserve items, inscriptions and completed stages. Only the current unsent combination is transient. Replay retains discoveries and resets the chosen mechanism.
-- The first hint indicates an area or resource, the second narrows the search and the third explains the method or exact input. No audio-only answers are required.
-- Levels and solutions live in src/levels.ts. State validation and progression live in src/state.ts. The movement step in src/world.ts is independent of the renderer. src/main.ts coordinates Phaser and the campaign. The DOM menus use native buttons, inputs and system fonts.
-- The landscape uses seeded cached canvas layers, SVG path geometry, articulated poses, bounded effects and a filtered WebGL pass on High. Artwork is rebuilt when changing chapters. Low reduces ripple detail and particles and omits film grain and the custom shader. The stats switch shows Phaser FPS and JavaScript heap where exposed by the browser.
-- The mythology and keeper are fictional. The final treasure is a shared archive and the story returns to the ancestral house.
+For future regions extend the atlas, landmark generators, colour palettes, weather and story. The current progression limits and save validation are specific to five regions and 50 chapters.

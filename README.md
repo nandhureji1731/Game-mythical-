@@ -1,64 +1,56 @@
-# The Lost Legacy · Secrets of Malabar
+# The Lost Legacy · Guardians of Aetheria
 
-Version 1.2.0 · A single-player keyboard adventure through ten fictional locations inspired by Kerala.
+Version 2.0 source edition. Five fictional regions inspired by the landscapes of India. The campaign follows Arjun and his Aetherlings as they recover a travelling archive. The 3D game lives in aetheria/. The 1.2 project has a separate backup.
 
-## Extended campaign · source edition
+## Start in Windows or VS Code
 
-Open this folder in VS Code and use **pnpm run dev** in the terminal. The updated game is in src. Any existing dist folder or 1.1 ZIP is an older version. Run **pnpm run build** yourself before following the standalone instructions below.
+Extract the ZIP if using a downloaded copy. Open the project folder containing package.json in VS Code. Use Terminal → New Terminal and enter this command.
 
-Read the gold inscriptions, climb onto numbered tablet ledges and use E to take rubbings. Work the two barred gates using their rubbings. A solved gate restores health and saves a new respawn point. You can return west freely. Unfinished puzzles reset if you leave their panel. The final mechanism uses the gold inscriptions.
+```powershell
+.\Start-Game.cmd
+```
 
-Press **Q** to light the lantern and stun nearby enemies. A red exclamation signals an incoming attack. The flash clears nearby enemy shots and recharges in 3.6 seconds. Wait outside a press, crouch below a beam, and jump or wait out ground eruptions. Check M for the route and J for local threats and rubbings.
+The launcher looks for Node on PATH, in Program Files and in the Codex runtime. On first launch it attempts dependency installation and needs internet access. Keep the terminal open. Use Ctrl+C to stop Vite. On machines where the Codex runtime is inaccessible, install Node.js 24 LTS from https://nodejs.org/ and restart VS Code. The manual commands are below.
 
-The original browser save slot is preserved. A save with at least one completed stage of a final trial retains access beyond both gates. Select the chapter again to reset its mechanisms while keeping prior discoveries.
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
 
-## The hornbill’s letters
+Use the exact local address printed in the terminal. Reuse the same host and port for browser saves. The launcher uses 127.0.0.1. The old dist directory, if present, still contains the 2D edition until you build. The source archive contains no installed dependencies or built game.
 
-Press F to light the lantern. Jump with Space, release it, then press it again near the top of the jump. Follow the hornbill to three turquoise feathers in each chapter. For the highest feathers, take off from a platform. Missing feathers are marked with stars on the map.
+## Your first expedition
 
-Your first complete set unlocks gliding for the rest of the journey. Hold the second jump to spread your wings and release to land. Each full set restores health and adds a letter to the journal. Read all ten for an extra detail in the ending. These discoveries are optional and saved with your existing journey.
+Choose New journey and select your companion. Walk to the amber west and river waystones and press E. Their inscriptions appear in J. Visit the north gate, solve the chapter mechanism and return to the gate for a guardian battle. After victory, use the northern pass or M → World atlas to advance.
 
-## Play on Windows after building
-
-1. Extract the ZIP before playing. If using the original workspace, open C:\Users\nandh\Documents\game.
-2. Open the dist folder and double-click Malabar.html. Choose Chrome or Edge. This single file contains the game, illustrations, music generator and notices. No server or install is needed for this edition.
-3. Choose New Game, then Begin. Walk right to the golden diamond and press E. Jump onto raised platforms before examining inscriptions. When all entries have been found, use the circular mechanism, then travel farther right to the glowing door.
-4. For later sessions, open the same file in the same browser profile and choose Continue. The save belongs to the browser. Moving the file, using private browsing or changing between the standalone and served builds may separate saves. If local file storage is blocked, use the served edition.
+- Approach ordinary roaming creatures and press C. Fight, weaken, switch or throw an orb. Red-marked prowlers are real-time enemies. Aim the camera towards them and press Z. Q uses the leading companion’s field power.
+- Ward builds energy and restores health. Surge can apply a condition. Spend three energy on Eclipse. Legendary and mythical guardians accept orbs at one quarter health. Their first defeat provides a last chance to capture. Revisit the gate for another attempt.
+- Each region has six active slots. All captures are stored in the same collection with no artificial count limit. Actual storage depends on the browser. Use P → Sanctuary and select a reserve to exchange it with an active companion. A pet equipped in two regions shares health and experience.
+- Use E at the sanctuary to heal, restock Bronze orbs or change day and night. Visit the market for two requests per chapter, supplies and the forge. Accept requests and return to claim rewards.
+- M opens the map. Visited sites have fast travel. B opens the field guide, including 3D inspection and the habitat of each species.
 
 ## Controls
 
-| Action | Key |
+| Action | Default |
 | --- | --- |
-| Walk | A and D or arrows |
-| Run | Hold Shift |
-| Jump or climb | W or Space, hold to ascend a ladder |
-| Duck, drop or descend | S |
-| Examine, collect, rest, enter | E |
-| Lantern | F |
-| Stun nearby enemies | Q |
-| Inventory, journal, map | I, J, M |
-| Graduated hints | H, then More |
-| Pause and manual save | Esc |
-| Navigate menus | Arrows and Enter, or mouse |
+| Move and look | WASD or arrows, drag mouse, wheel to zoom |
+| Sprint, dodge, jump | Shift, X, Space |
+| Interact / confirm | E or Enter in menus |
+| Weapon / companion / lantern | Z / Q / F |
+| Challenge or capture | C |
+| Leader / party / field guide | 1–6 / P / B |
+| Satchel / potion / skills | I / R / K |
+| Map / journal / hint | M / J / H |
+| Pause or back | Esc |
 
-Move through the water to board the ferry or swim automatically. In the forest and ruins, turn on the lantern to read hidden inscriptions. Check the journal for earlier chapters. The central flame restores health and activates a checkpoint. Saving retains discoveries and completed puzzle stages. Continue returns to the checkpoint or chapter entrance.
-
-## Develop from source
-
-Use Node.js 24 and pnpm 11. From PowerShell in the extracted project folder run each line separately.
+## Build and QA
 
 ```powershell
-pnpm install --frozen-lockfile
-pnpm run dev
+npm.cmd test
+npm.cmd run build
+npm.cmd run preview
 ```
 
-Open the local address Vite prints, usually http://localhost:5173. Press Ctrl+C to stop the server. The initial dependency installation needs network access. Development, testing and rebuilding work locally once the dependencies are available.
+Build uses TypeScript and Vite, followed by the offline packager. It replaces the generated dist folder. Back up any previous files there before rebuilding. Keep dist/index.html with its assets when serving. The intended standalone file is dist/Aetheria.html. Local file storage policies vary, so prefer the local server for continuing a long game. No game, install, build or tests were run by the author for this version.
 
-```powershell
-pnpm run build
-pnpm run preview
-```
-
-The build checks strict TypeScript, bundles the site with Vite, then creates dist/Malabar.html. Preview serves dist/index.html. Open the printed preview URL. To host the game, keep index.html and assets together.
-
-For tests see [QA guide](docs/TESTING.md). See [design](GAME_DESIGN.md), [status](DEVELOPMENT_STATUS.md) and [asset notes](docs/ASSETS.md).
+See [development status](DEVELOPMENT_STATUS.md), [design](GAME_DESIGN.md) and [manual QA](docs/V2-QA.md).

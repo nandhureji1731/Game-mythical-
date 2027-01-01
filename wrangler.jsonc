@@ -1,0 +1,9 @@
+{
+  "name":"aged-star-6d8a",
+  "main":"worker.js",
+  "compatibility_date":"2025-10-01",
+  "workers_dev":true,
+  "assets":{"directory":"./release","binding":"ASSETS","run_worker_first":["/api/*"]},
+  "durable_objects":{"bindings":[{"name":"LEAGUE","class_name":"League"}]},
+  "migrations":[{"tag":"league-v1","new_sqlite_classes":["League"]}]
+}

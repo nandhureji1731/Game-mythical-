@@ -1,10 +1,10 @@
 # The Lost Legacy · Guardians of Aetheria
 
-Version 3.0 website and app source edition. Five fictional regions inspired by the landscapes of India. The campaign follows Arjun and his Aetherlings as they recover a travelling archive. The 3D game lives in aetheria/. The 1.2 project has a separate backup.
+V4 Complete Edition 4.9 website and app source edition. Five fictional regions inspired by the landscapes of India. The campaign follows Arjun and his Aetherlings as they recover a travelling archive. The 3D game lives in aetheria/. The 1.2 project has a separate backup.
 
 ## Website and installable app
 
-See [PUBLISH.md](PUBLISH.md) for the free Cloudflare Pages workflow. Use **Build-Website.cmd** to prepare the release folder. Your existing 2.1 journey is in slot 1 at the original site address. Use Save slots & transfer to move between addresses. The browser manages installation and offline storage.
+Follow [UPDATE-V4.md](UPDATE-V4.md) to update the existing Cloudflare Worker. Build-Website.cmd prepares the client in release/. Wrangler deploys both the website and optional league service. The local Vite launcher serves the guest game only. The [player guide](public/player-guide.html) covers all 750 species, the league, airborne courses and sea travel. Export your existing slots before changing versions.
 
 ## Start in Windows or VS Code
 
@@ -23,19 +23,24 @@ npm.cmd run dev
 
 Use the exact local address printed in the terminal. Reuse the same host and port for browser saves. The launcher uses 127.0.0.1. The old dist directory, if present, still contains the 2D edition until you build. The source archive contains no installed dependencies or built game.
 
-## Graphics in 3.0
+## Graphics in V4 Complete
 
-Use Settings on the title screen. Initial detail depends on device memory, thread count and touch input. Resolution can adapt to frame rate. Battery Saver uses Low and targets 30 fps. Changing presets during play returns Arjun to the sanctuary. Older Cinematic preferences retain the maximum quality setting. Slot 1 uses the existing 2.0 save format and storage key.
+Use Settings on the title screen. Initial detail depends on device memory, thread count and touch input. Resolution can adapt to frame rate. Battery Saver uses Performance and targets 30 fps. Changing presets during play returns Arjun to the sanctuary. Older Cinematic preferences retain the 1.5× preset. Slot 1 uses the existing 2.0 save format and storage key.
 
 | Preset | Internal scale per axis | Main features |
 | --- | --- | --- |
-| Low | 0.75× | Sparse ground cover, static water |
-| Medium | 1× | Planar reflections, rain ripples and falling leaves |
+| Performance | 0.75× | Sparse ground cover, static water |
+| Balanced | 1× | Planar reflections, rain ripples and falling leaves |
 | High | 1.12× | Screen-space occlusion, shafts, depth of field and camera blur |
-| Ultra | 1.25× | Low mist, denser foliage and finer terrain |
-| Cinematic | 1.5× | Maximum vegetation and shadow detail |
+| Ultra | 1.25× | Low mist, refracted water, denser foliage and finer terrain |
+| Cinematic | 1.5× | Dense vegetation and 4096 shadow map |
+| Photoreal | 2× | Experimental supersampling and maximum vegetation |
 
 Output is capped at 1920 × 1080. Cinematic can render internally at 2880 × 1620. GPU cost varies with the device and scene. Reduced Motion disables lightning flashes, camera blur, encounter zooms and falling leaves. The renderer generates its textures and models locally.
+
+## The Sundial Passage
+
+Press T or choose Menu → Sundial. The new creatures appear at markers 20–24. The two sites in Ancient valley, the Mirror realm and the Star sea are separate from Present. Complete four inscriptions to open the fifth. Restore the time bridge at Amber grove, enter the village archive and cross Cloud pass on foot after clearing a chapter. See the [player guide](public/player-guide.html) for survival, co-op and championship requirements.
 
 ## Your first expedition
 
@@ -59,6 +64,8 @@ Choose Play now → New journey and select your companion. Walk to the amber wes
 | Leader / party / field guide | 1–6 / P / B |
 | Satchel / potion / skills | I / R / K |
 | Map / journal / hint | M / J / H |
+| Sundial and Grand Championship | T |
+| Expeditions / sail / dive | G / N / U |
 | Pause or back | Esc |
 
 ## Build and QA

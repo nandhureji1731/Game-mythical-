@@ -2,19 +2,24 @@ import * as T from "three"
 import {random,noise} from "./models"
 
 // Local coordinates keep the attachment point fixed in gusts.
+export const steps={value:new T.Vector2(200,200)}
 export const breeze={value:0}, strength={value:1}
 export function windMaterial(mat:T.MeshStandardMaterial, horizontal:boolean){
  mat.side=T.DoubleSide
  mat.vertexColors=true
  mat.customProgramCacheKey=()=>horizontal?"fronds":"meadow"
  mat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{breeze,strength})
-  shader.vertexShader="uniform float breeze,strength;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
+  Object.assign(shader.uniforms,{breeze,strength,steps})
+  shader.vertexShader="uniform vec2 steps;uniform float breeze,strength;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
     #include <begin_vertex>
     vec2 anchor=instanceMatrix[3].xz;
+    vec2 repel=anchor-steps;
+    float press=1.-smoothstep(.05,.77,length(repel));
     float gust=sin(dot(anchor,vec2(.41,.23))+breeze*1.8)
               +.38*sin(dot(anchor,vec2(.66,-.94))+breeze*3.7);
     float lever=${horizontal?"max(position.x,0.)":"max(position.y,0.)"};
+    transformed.y-=press*lever*.48;
+    transformed.x+=press*lever*.26;
     transformed+=${horizontal?"vec3(.012,.075,.045)":"vec3(.21,-.015,.071)"}*lever*lever*gust*strength;
   `)
  }

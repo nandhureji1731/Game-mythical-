@@ -4,3 +4,6 @@ node_modules/
 *.log
 local-qa/
 release/
+.wrangler/
+.dev.vars*
+.env*

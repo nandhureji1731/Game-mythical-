@@ -48,7 +48,7 @@ export function weather(scene:T.Scene){
  bolt.geometry.setFromPoints(forks);scene.add(bolt)
  let thunderAt=Infinity,previous=-1
  const last=new T.Vector3()
- return (dt:number,t:number,r:number,q:number,camera:T.Camera,wet:boolean,light:number,reduced:boolean)=>{
+ return (dt:number,t:number,r:number,q:number,camera:T.Camera,wet:boolean,light:number,reduced:boolean,underwater=false,tide=-.42)=>{
   const storm=wet&&r!==1,wind=(r===3?2:1)*(wet?1.7:1)
   strength.value=reduced?.15:wind;breeze.value=t
   const cycle=Math.floor(t/19),age=t%19
@@ -61,14 +61,14 @@ export function weather(scene:T.Scene){
    if(storm)hiss(115,2.8,.32,"Ambient")
    thunderAt=Infinity
   }
-  bolt.visible=flash>.48
-  const n=wet?[360,650,960,1250,1600][q]:52+q*42
+  bolt.visible=!underwater&&flash>.48
+  const n=wet?[200,450,880,1250,1600,1600][q]:32+q*44
   const delta=camera.position.clone().sub(last);last.copy(camera.position)
   for(const o of [rain,snow,motes,litter])o.position.copy(last)
-  rain.visible=storm;snow.visible=wet&&!storm;motes.visible=!wet
+  rain.visible=storm&&!underwater;snow.visible=wet&&!storm&&!underwater;motes.visible=!wet&&!underwater
   motes.material.uniforms.night.value=1-light;motes.material.uniforms.time.value=t
   particles.setDrawRange(0,n);lines.setDrawRange(0,n*2)
-  litter.visible=q>0&&r!==1&&!reduced;litter.count=q*22
+  litter.visible=!underwater&&q>0&&r!==1&&!reduced;litter.count=Math.min(90,q*22)
   for(let i=0;i<n;i++){
    const a=i*3,b=i*6
    let x=xyz[a]-delta.x,y=xyz[a+1]-delta.y,z=xyz[a+2]-delta.z
@@ -77,7 +77,7 @@ export function weather(scene:T.Scene){
    x-=38*Math.floor((x+19)/38);z-=38*Math.floor((z+19)/38)
    velocity[i]=Math.min(storm?16+i%5:wet?1.26:.39,velocity[i]+dt*(storm?27:2))
    y+=dt*((wet?0:.48*flutter)-velocity[i])
-   const floor=Math.max(-.42,ground(x+last.x,z+last.z,r))-last.y
+   const floor=Math.max(tide,ground(x+last.x,z+last.z,r))-last.y
    const span=wet?21:7
    if(y<floor||y>floor+span){
     y=floor+((y-floor)%span+span)%span

@@ -1,3 +1,7 @@
+# Current host · V4 Complete Edition 4.9
+
+For **aged-star-6d8a** use [Update the existing Worker](UPDATE-V4.md). The combined deployment includes a browser client and a Worker with a SQLite Durable Object. The older instructions below cover static hosting of the guest game only. They omit online services.
+
 # Publish Guardians of Aetheria 3.0
 
 The game is a static website and an installable progressive web app. Public play needs a compatible WebGL 2 browser, WebAssembly and sufficient graphics memory. There is no account server, subscription, multiplayer or cloud synchronization.

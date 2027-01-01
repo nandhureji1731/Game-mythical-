@@ -32,12 +32,25 @@ export function battleEffects(root:T.Group){
   ring.rotation.x=d&&!toss&&rare?u*Math.PI:d?0:Math.PI/2
   beam.intensity=17*Math.sin(Math.PI*u);beam.color.setHex(color)
   for(const {shard,velocity,angle} of sparks){
+   const element=sp.element
    const r=velocity*(toss?1-u:u)*(d?rare?1.58:1.3:4.6)
    const a=angle+(rare&&!toss?u*(sp.region+1)*.73:0)
    shard.material=material(color,2)
    shard.position.set(r*Math.cos(a),r*Math.sin(a)+.8*u-1.1*u*u,.47*Math.sin(angle*7)*r)
    shard.scale.set(.032,.19,.028).multiplyScalar(Math.sin(Math.PI*u))
-   shard.rotation.z=a-Math.PI/2
+   if(!toss){
+ const phase=element*Math.PI/6+u*6.28
+ switch(element%6){
+ case 0:shard.position.y+=u*.85;shard.scale.x*=2.4;break
+ case 1:shard.position.y*=.35;shard.position.z+=r*Math.sin(a);break
+ case 2:shard.position.set(r*Math.cos(a+phase),2*u-1,r*Math.sin(a+phase));break
+ case 3:shard.position.x+=Math.sin(phase*8+angle)*.29;shard.scale.y*=1.7;break
+ case 4:shard.position.y+=u*1.8;shard.position.x*=1-u*.77;break
+ case 5:shard.scale.x*=3.7;shard.position.y+=1.4*u*(1-u);break
+ }
+ if(element>=6)shard.position.applyAxisAngle(new T.Vector3(0,0,1),u*Math.PI)
+ }
+ shard.rotation.z=a-Math.PI/2
   }
  }
 }
@@ -63,4 +76,3 @@ export function weaponsFor(hero:T.Group){
  grip.scale.z=w===2?.52:w===4?1.28:1
  }
 }
-

@@ -4,9 +4,9 @@
   "id": "./",
   "start_url": "./",
   "scope": "./",
-  "description": "The Lost Legacy • A free 3D adventure across five realms",
+  "description": "V4 Complete · The Sundial Passage • A free 3D adventure with 750 Aetherlings",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "theme_color": "#071b1b",
   "background_color": "#071b1b",
   "categories": [

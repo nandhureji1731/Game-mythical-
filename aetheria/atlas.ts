@@ -96,6 +96,63 @@ export const species=regions.flatMap((reg,r)=>Array.from({length:60},(_,k)=>{
  habitat:special?k-50:k%10, attack:8+(id*19%6)+rank,guard:3+(id*7%5)+rank,
  moves:["Rush","Ward","Surge","Eclipse"].map((m,i)=>(i===3?name:elements[element])+" "+["Fang","Shell","Pulse","Tempest","Crown","Arc"][(id+i)%6]+" "+m)}
 }))
+// Keep the original indices stable across saves. Each expedition gains one species.
+const frontier=[
+ "Kayalfin Thengara Puzhavi Cardamane Narichel Kairava Mazhaku Vellora Ponnari Churali",
+ "Rimehorn Rhodora Talung Frostmantle Junipaw Snowveil Gletsari Peakwhistle Lachenna Cloudpelt",
+ "Dewcoil Rootrunner Mistplume Cinderfern Umral Mossglide Rainstep Lumenwing Flintbloom Arclily",
+ "Ghatclaw Emberhoof Basalisk Mistralyn Koyara Copperscale Cliffwhisk Kesarva Ashdrift Fortbeak",
+ "Sandalshade Runecrest Tungara Ochreleaf Granitusk Starlace Moonbind Malnari Goldmantle Honnavi"
+]
+frontier.forEach((list,r)=>list.split(" ").forEach((name,k)=>{
+ const id=species.length,shape=([1,5,2,3,0,6,4,10,8,9][k]+r*5)%12
+ const element=(k*5+r*3+1)%12,rank=1+Number(k>3)+Number(k>7)
+ species.push({name,id,region:r,rank,shape,element,form:forms[shape],size:.86+.045*k,habitat:k,
+  attack:10+rank+k%4,guard:4+rank+(r+k)%4,
+  moves:[name+" Rush",elements[element]+" Veil",elements[element]+" Spiral",name+" Ascendant"]})
+}))
+// Three new ranges per chapter, appended without renumbering the first 350.
+const ranges=[
+ ["Lotus","Areca","Lagoon","Tamarind","Reef","Kadal","Monsoon","Kappa","Clove","Kettu"],
+ ["Yak","Alpine","Larch","Rhodon","Gorge","Nival","Pass","Yeti","Gale","Cirque"],
+ ["Orchid","Bamboo","Canopy","Cloudwell","Grotto","Grove","Torrent","Rainbell","Dusk","Bower"],
+ ["Konkan","Ember","Ghat","Pinnacle","Redrock","Seafoam","Plateau","Lava","Harbour","Thunder"],
+ ["Gopura","Sandal","Granite","Jasmine","Kaveri","Ivory","Garnet","Silken","Tunga","Lantern"]
+]
+export const habitats=["Western ridge","Reed marsh","Sunrise isle"]
+export const outposts=[[-36,6],[13,39],[53,4]]
+ranges.forEach((roots,r)=>roots.forEach((root,k)=>habitats.forEach((_,j)=>{
+ const id=species.length,n=j*10+k,rank=n<15?0:n<22?1:n<28?2:3
+ const shape=(k*7+r*5+j*4)%12,element=(r*7+k+j*5)%12
+ const name=root+["stride","whorl","glint"][j]
+ species.push({name,id,region:r,rank,shape,element,form:forms[shape],size:.8+((id*11)%21)/37,
+ habitat:k,attack:9+(id%7)+rank,guard:4+(id%5)+rank,
+ moves:[name+" Lunge",elements[element]+" Mantle",elements[element]+" Wake",name+" Zenith"]})
+})))
+// Five new encounters per chapter. The old roster remains at indices 0–499.
+export const planes=["Present","Ancient valley","Mirror realm","Star sea"]
+export const crossings=["Cloud pass","Fossil springs","Amber grove","Mirror lake","Star altar"]
+export const portals=[[-29,-54],[-16,-11],[11,31],[35,14],[-33,14]]
+export function planeOf(id:number){return id<500?0:[0,1,1,2,3][(id-500)%5]}
+export const gateOf=(id:number)=>(id-500)%5
+const bones=[
+ "Kera Kayala Neyra Nilam Padma Valli Maru Olam Malar Nira",
+ "Zemu Kancha Lho Tashi Runga Khang Yara Chumi Yuma Luma",
+ "Umi Mawi Khasi Ryn Sora Kaia Umra Tura Mawri Dawi",
+ "Sahya Pavra Vena Raiga Malva Koyna Giri Ajra Phula Devra",
+ "Chanda Kaver Manja Vana Vijra Tunga Mandya Siri Kiri Hema"
+]
+bones.forEach((list,r)=>list.split(" ").forEach((word,k)=>crossings.forEach((_,j)=>{
+ const id=species.length,shape=(r*3+k*5+[11,9,0,10,6][j])%12,element=(3*k+r+j*7)%12
+ const name=word+["runner","saur","tusk","veil","astra"][j]
+ const rank=[1,2,2,3,3][j]
+ species.push({id,name,shape,region:r,element,rank,form:forms[shape],habitat:k,
+ size:.88+((k*11+j)%9)*.047+(j===1?.37:0),attack:10+rank+(k+r)%6,guard:5+rank+id%4,
+ moves:[name+" Rush",elements[element]+" Bastion",["Gale","Fossil","Ancient","Prism","Nova"][j]+" Surge",name+" Eclipse"]})
+})))
+export const mountMode=(id:number)=>[2,6,9,10].includes(species[id].shape)?"Flight":
+ species[id].element===1||[1,8].includes(species[id].shape)?"Swim":"Ride"
+export const gifts=["Regen","Tidal heal","Slipstream","Arc stun","Wildfire","Stone skin","Frost lock","Revival","Flare","Iron guard","Nova","Eclipse"]
 export const bossNames=["The Cursed Watchman","The Forest Keeper","The River Sentinel","Elemental Colossus","Crystal Leviathan","Storm Serpent","The Fallen Commander","The Eternal Guardian","The Forgotten King","The Archive Warden"]
 export function bossId(index:number){const i=index%10;return Math.floor(index/10)*60+50+i}
 export const chapter=(i:number)=>regions[Math.floor(i/10)].saga[i%10].split("|")
@@ -105,6 +162,3 @@ export const villagers=["Mira","Hari","Nila","Tara","Kiran","Ravi","Asha","Manu"
 export const sites=[
  ["Banyan","Canal","Orchard"],["Pine","Snowfield","Ridge"],["Root","Cascade","Cavern"],["Bastion","Cliff","Forge"],["Garden","Court","Spire"]
 ]
-
-
-

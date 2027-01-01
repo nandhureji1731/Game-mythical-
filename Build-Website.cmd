@@ -33,7 +33,7 @@ if errorlevel 1 goto failed
 if errorlevel 1 goto failed
 "%runtime%" offline.mjs release
 if errorlevel 1 goto failed
-echo Upload the release folder to Cloudflare Pages. See PUBLISH.md.
+echo Website ready. Follow UPDATE-V4.md to deploy assets and online services to your existing Worker.
 exit /b 0
 :failed
 echo Website preparation failed. Do not upload the output. Review the error above.

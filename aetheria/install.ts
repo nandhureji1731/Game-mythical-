@@ -1,12 +1,22 @@
 type Offer=Event & {prompt:()=>Promise<void>,userChoice:Promise<{outcome:string}>}
 import {panel,button,message} from "./ui"
 const platform=window as Window & {installOffer?:Offer|null}
+let announced=false
+function announce(){
+ if(announced)return
+ announced=true
+ const button=document.createElement("button")
+ button.id="update-note";button.textContent="Update ready · Save, then close all game windows and reopen. ×"
+ button.onclick=()=>button.remove()
+ document.body.append(button)
+}
 let offline="Offline play requires the published HTTPS site."
 export function register(){
  if(!import.meta.env.PROD||!["https:","http:"].includes(location.protocol)||!("serviceWorker" in navigator))return
  offline="Saving the game for offline play…"
  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
   const status=()=>{
+   if(reg.waiting&&reg.active)announce()
    if(reg.waiting&&reg.active)offline="Update downloaded. Close all game windows and reopen to update."
    else if(reg.active)offline="Ready for offline play on this device."
    const label=document.getElementById("cache-state")
@@ -16,6 +26,7 @@ export function register(){
    const worker=reg.installing
    worker?.addEventListener("statechange",()=>{
     if(worker.state==="redundant"&&!reg.active)offline="Offline download failed. Reopen online to retry."
+    if(worker.state==="installed"&&navigator.serviceWorker.controller)announce()
     status()
    })
    status()

@@ -43,7 +43,12 @@ export function firmament(scene:T.Scene){
     vec3 clouds=mix(haze*.78,vec3(1.14,1.08,1.)*day+.036,clamp(.9-f*.67+alignSun*.36,0.,1.));
     vec2 s=d.xz/(.35+up)*420.;
     float star=step(.997,rand2(floor(s)))*(1.-smoothstep(.05,.37,length(fract(s)-.5)));
-    color+=star*(1.-day)*smoothstep(.05,.31,up);
+    vec3 moonDir=normalize(vec3(.47,.52,-solar.z));
+    float angular=length(d-moonDir);
+    float moon=1.-smoothstep(.020,.022,angular);
+    float maria=.64+.24*field(d.xy*254.)+.12*field(d.xz*573.);
+    color+=(1.-day)*(star*smoothstep(.05,.31,up)+vec3(.74,.82,1.)*
+      (moon*maria*1.9+.16*exp(-angular*16.)));
     color=mix(color,clouds*(1.-cloud*.48),cover);
     gl_FragColor=vec4(color+flash*vec3(.35,.43,.66),1.);
    }`

@@ -8,7 +8,7 @@ export const waterY=-.42
 export function ground(x:number,z:number,r:number){
  const d=Math.min(1,Math.abs(x)/14)
  return .19*Math.sin(.28*z)+d*(.51*Math.sin(z*.27+x*.19+r)+.28*Math.sin(1.08*x+.19*z))-
- Math.max(0,Math.min(3,(x-16)*.51))+Math.max(0,-x-27)*.31
+ Math.max(0,Math.min(3,(x-16)*.51,(32-x)*.63))+Math.max(0,-x-27)*.31-Math.max(0,Math.min(5.8,(x-41)*1.6,(51-x)*1.6))
 }
 const basePoints=[
  [0,19],[-9,16],[-10,1],[11,-10],[0,-36],[-22,-22],[15,7],[-17,30],[10,-28],[-25,-4],[6,27],[-7,-42]
@@ -22,7 +22,7 @@ export function layout(index:number){
  }
 }
 export type Obstacle={x:number,z:number,r:number}
-export function decorate(scene:T.Object3D,index:number,quality:number){
+export function decorate(scene:T.Object3D,index:number,quality:number,plane=0){
  layout(index)
  const r=Math.floor(index/10),reg=regions[r],rng=random(971+index*417),root=group(scene),solids:Obstacle[]=[]
  const y=(x:number,z:number)=>ground(x,z,r)
@@ -34,7 +34,7 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  for(let i=0;i<pts.count;i++){
  const x=pts.getX(i),z=pts.getZ(i),h=y(x,z)
  pts.setY(i,h)
- const path=pathDistance(x,z)+dirt()*.46-.23
+ const path=Math.min(pathDistance(x,z),z< -39?Math.abs(x+29)-2.6:99)+dirt()*.46-.23
  const base=new T.Color(reg.soil).lerp(new T.Color(0x91846b),T.MathUtils.smoothstep(x,14,17))
  base.lerp(new T.Color(r===1?0x8899a7:0xb5906d),1-T.MathUtils.smoothstep(path,-.46,.63))
  const rut=Math.exp(-((path+.82)**2)*11)
@@ -46,6 +46,24 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  tex.repeat.set(58,59);tex.anisotropy=quality>1?8:2
  bark.repeat.set(1,3)
  const land=new T.Mesh(mesh,new T.MeshStandardMaterial({vertexColors:true,map:tex,bumpMap:tex,bumpScale:.066,roughness:.92,roughnessMap:tex}))
+ const moisture={value:0},snowpack={value:0}
+ land.material.onBeforeCompile=shader=>{
+ Object.assign(shader.uniforms,{moisture,snowpack})
+ shader.vertexShader="varying vec3 terrainPoint;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nterrainPoint=position;")
+ shader.fragmentShader="varying vec3 terrainPoint; uniform float moisture,snowpack;\n"+shader.fragmentShader
+ .replace("#include <color_fragment>",`#include <color_fragment>
+ vec2 q=terrainPoint.xz;
+ float patchNoise=sin(q.x*2.2+sin(q.y*1.4))+cos(q.y*3.1+cos(q.x*1.21))+.53*sin(q.x*5.7+q.y*4.);
+ float track=abs(q.x-1.1*sin(q.y*.27));
+ float rut=exp(-pow(abs(track-.86)*3.,2.));
+ float grit=sin(q.x*21.+sin(q.y*11.))*cos(q.y*35.+q.x*3.);
+ float pools=clamp(moisture*1.67,0.,1.)*smoothstep(.05,1.17,patchNoise-terrainPoint.y+.65*rut+.23*grit);
+ diffuseColor.rgb*=1.+.085*grit-.15*rut;
+ diffuseColor.rgb*=1.-.38*pools;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.87,.93),snowpack*smoothstep(-1.8,.85,patchNoise));`)
+ .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.063,pools);")
+ }
+ if(plane)land.material.emissive.setHex([0,0x1a1708,0x03171e,0x110d25][plane])
  land.receiveShadow=true;root.add(land)
  // Batch repeated architecture, foliage, and stones by surface and geometry.
  const box=new T.BoxGeometry(),trunk=new T.CylinderGeometry(.7,1,1,9),rock=new T.DodecahedronGeometry(1,1)
@@ -72,10 +90,10 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  }
  for(let j=0;j<250;j++){
  const x=rng()*109-58,z=rng()*125-63,h=y(x,z)
- if(!free(x,z,.65)||x>17&&x<37)continue
+ if(plane===3&&j%3!==0||!free(x,z,.65)||x>17&&x<37||x>41&&x<51||x>37&&Math.abs(z-4)<2)continue
  const size=.56+rng()*.82,H=(5+rng()*7)*size
- if(Math.abs(x)<30&&Math.abs(z)<46)solids.push({x,z,r:.31*size})
- const palm=(r===0||r===3)&&j%3!==0
+ if(Math.abs(x)<42&&Math.abs(z)<53)solids.push({x,z,r:.31*size})
+ const palm=plane===1||(r===0||r===3)&&j%3!==0
  if(r===2&&j%2===0){
  for(let b=0;b<4;b++)add(trunk,0x677735,x+b*.22,h+H*.5,z,.094,H,.094,0,0,(b-2)*.08)
  }else add(trunk,wood,x,h+H*.5-.3,z,.28*size,H+.7,.28*size,0,0,.035)
@@ -120,7 +138,7 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  add(rock,stone,x,y(x,z),z,s,s*.79,s*.85,rng(),rng(),rng())
  }
  const blooms=[0xeaa845,0xcd4253,0xc581b2,0xa08bd4,0xf0bc65]
- for(let i=0;i<[3200,7600,11500,15800,19900][quality];i++){
+ for(let i=0;i<[3200,7600,11500,15800,19900,24200][quality];i++){
  const x=scatter()*49-32,z=scatter()*98-51,path=pathDistance(x,z)
  const h=y(x,z),patch=Math.sin(x*1.2+Math.sin(z))+Math.cos(.87*z+.13*x)
  if(path<.12||x>15.9){
@@ -160,8 +178,8 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  for(let i=0;i<5;i++)brick(stone,0,.43-i*.1,3+i*.37,3+i*.43,.19,.45)
  if(shrine||r===4||r===3)for(let j=0;j<6;j++)brick(stone,0,5.55+j*.52,0,4.6-.6*j,.54,4.5-.6*j)
  }
- house(-16,19,.97);house(-22,11,1.15);house(-14,26,.78);house(0,-51,1.54,true)
- if(r===2||r===0){
+ if(!plane){house(-16,19,.97);house(-22,11,1.15);house(-14,26,.78);house(0,-51,1.54,true)}
+ {
  for(let j=0;j<41;j++)add(box,wood,12+j*.57,.45+.38*Math.sin(j*.078),-16,.55,.18,3)
  for(const d of [-1,1])curve(root,wood,.12,[[12,1.45,-16+d*1.41],[22,1.04,-16+d*1.41],[34,1.45,-16+d*1.41]],1)
  }
@@ -169,8 +187,25 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  const x=-22+(i-5)*.78,z=-22,b=4.9-.18*(i-5)**2
  add(rock,stone,x,y(x,z)+b,z,1.37,1.46,2.57,.2,i)
  }
- // Small regional landmarks near the trail, beyond the playable line of travel.
  const artisan=random(1873+index)
+ // Open-air bazaar, with fabric awnings, hanging lamps and baskets.
+ if(!plane)for(let n=0;n<3;n++){
+ const x=-11.3,z=10.4+n*3.34,h=y(x,z)
+ for(const d of [-1,1]){
+ add(trunk,wood,x,h+1.28,z+d*1.38,.068,2.84,.068)
+ add(leaf,0xffbf54,x+.17,h+1.93,z+d*1.34,.118,.189,.12)
+ }
+ for(let k=-4;k<=4;k++)add(box,k%2?0xe9cd97:[0xa63c21,0x36628a,0x40867a,0xab6425,0x803047][r],x,h+2.5,z+k*.34,2.7,.095,.34,0,0,-.16)
+ add(box,wood,x,h+.59,z,1.25,.88,2.53)
+ for(let k=0;k<18;k++)add(leaf,[0xd57b29,0x8eac41,0xbe4c34][n],x+.22*Math.cos(k*2.4),h+1.13,z+.12*k-1,.118,.129,.124)
+ solids.push({x,z,r:.72})
+ }
+ for(let j=0;j<150;j++){
+ const x=14.4+artisan()*2,z=artisan()*75-37
+ for(let k=0;k<4;k++)add(blade,reg.leaf,x+.18*Math.cos(k),y(x,z),z+.16*Math.sin(k),.48,.52+artisan()*.44,.52,0,j+k)
+ }
+ // Small regional landmarks near the trail, beyond the playable line of travel.
+
  if(r===0){
   // Moored timber vallam and woven canopy, with water lilies along the bank.
   for(const side of [-1,1]){
@@ -222,6 +257,47 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
   }
   for(let j=0;j<4;j++)add(box,stone,12.5,5.04+j*.25,3,5.57-j*.54,.28,10.77-j*.44)
  }
+ // The far bank and southern meadow are reachable on foot or mounted.
+ for(let j=0;j<1000;j++){
+ const x=j%2?32+artisan()*9:artisan()*28-14,z=j%2?artisan()*80-39:41+artisan()*12
+ add(blade,reg.leaf,x,y(x,z),z,.63,.17+.29*artisan(),.64,0,j)
+ }
+ for(const [x,z,color] of [[-36,6,0xb9ffab],[13,39,0xd190fe],[53,4,0xffc578],[2,46,0xffa651],[34,-23,0x5dbfff]]){
+ for(const side of [-1,1]){
+ add(trunk,wood,x+side*2,y(x,z)+1.8,z,.13,4.1,.13)
+ add(leaf,color,x+side*2,y(x,z)+3.89,z,.2,.39,.2)
+ }
+ add(box,wood,x,y(x,z)+3.55,z,5,.17,.25)
+ }
+ // Eastern archipelago and ridge observatory.
+ for(let i=0;i<175;i++){
+ const x=51+artisan()*13,z=artisan()*69-35,h=y(x,z)
+ add(blade,reg.leaf,x,h,z,1,.67,1,0,i)
+ if(i%8===0){
+ add(trunk,wood,x,h+2.25,z,.2,4.7,.22)
+ for(let j=0;j<7;j++)add(frond,reg.leaf,x,h+4.6,z,2,2,2,0,j*2.4,.28-j*.07)
+ }
+ }
+ for(let i=0;i<18;i++){
+ const a=i*Math.PI/9,x=-36+4*Math.sin(a),z=6+4*Math.cos(a)
+ add(trunk,stone,x,y(x,z)+1.33,z,.32,3+1.2*Math.sin(i),.35)
+ }
+ for(let i=-3;i<=3;i++)add(box,wood,40,.57,4+i*.44,4,.14,.41)
+ const falls:T.Mesh[]=[]
+ for(let j=0;j<28;j++){
+ const x=23+(j%7)*.48
+ add(rock,stone,x,1.6,-44,2.5,6+Math.sin(j),1.8)
+ const drop=part(root,0xb1d9d5,x,0,-42,.29,1.94,.22,leaf,.29)
+ falls.push(drop)
+ }
+ const stream=group(root)
+ for(let i=0;i<28;i++)part(stream,0xc3ddce,20+artisan()*9,-.397,-40+artisan()*80,.045,.016,.67,leaf,.25)
+ function current(t:number,tide=waterY){
+ stream.position.y=tide-waterY
+ falls.forEach((m,j)=>{m.position.y=7.44-((t*5.7+Math.floor(j/7)*2.23+j*.14)%8.92)})
+ stream.position.z=t*1.7%6
+ }
+ current(0)
  for(const [geometry,byColor] of batches)for(const [color,matrices] of byColor){
  const mat=material(color,color===0xffbf54?1.35:0)
  const surface=mat.clone()
@@ -263,7 +339,7 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  part(root,wood,cx,y(cx,cz)+.43,cz,1.48,.87,.82,box)
  for(const d of [-1,1])part(root,0xc39851,cx+d*.46,y(cx,cz)+.43,cz,.09,.92,.87,box,0,.65)
  const npc=group(root,-9,y(-9,16),16)
- npc.rotation.y=1.12
+ npc.visible=!plane;npc.rotation.y=1.12
  const robe=[0xab512c,0x76313b,0x30525a,0xd07e2f,0x9a3447][r]
  part(npc,robe,0,0,0,1,1,1,profile([[0,0,0],[.06,.29,.24],[.47,.25,.21],[.89,.196,.132],[1.27,.235,.148],[1.36,.183,.119],[1.4,0,0]],.057))
  part(npc,0x9f5d38,0,1.49,0,.113,.162,.132)
@@ -283,5 +359,5 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
   for(let i=0;i<8&&pending.length;i++)pending.pop()!.visible=true
  }
  reveal()
- return {root,solids,ring,reveal,groundMaterial:land.material,dispose(){tex.dispose();bark.dispose();masonry.dispose()}}
+ return {root,solids,ring,moisture,snowpack,current,reveal,groundMaterial:land.material,dispose(){tex.dispose();bark.dispose();masonry.dispose()}}
 }

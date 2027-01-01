@@ -1,0 +1,91 @@
+/* Touch anchors are independent of camera gestures and the desktop HUD. */
+#pad{--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);padding:var(--t) var(--r) var(--b) var(--l);z-index:4}
+#pad button{box-sizing:border-box;font:600 12px/1.1 system-ui;min-width:44px;min-height:44px;padding:4px;color:#ffedc5;border:1px solid #ead5969c;background:linear-gradient(#193733f0,#041f1cf0);box-shadow:0 3px 8px #03161150}
+#pad button:active{background:#f4d18c;color:#132221}
+#pad .quick{left:calc(50% + (var(--l) - var(--r))/2);top:calc(var(--t) + 8px);gap:4px}
+#pad .quick button{min-width:44px;min-height:44px;border-radius:13px;padding:4px 7px}
+#pad .moves{grid-template-columns:repeat(3,var(--key));bottom:calc(var(--b) + var(--lift));right:calc(var(--r) + var(--side));gap:5px}
+#pad .moves:has(button:nth-child(2):last-child){grid-template-columns:repeat(2,var(--key))}
+#pad .moves button{width:var(--key);height:var(--key);font-size:clamp(10px,calc(var(--key)*.214),14px);padding:0 1px;overflow-wrap:anywhere}
+#pad #stick{width:var(--dial);bottom:calc(var(--b) + var(--lift));left:calc(var(--l) + var(--side));box-shadow:inset 0 0 0 7px #051b1c46;touch-action:none}
+#pad #stick div{pointer-events:none}
+#pad.southpaw .moves{left:calc(var(--l) + var(--side));right:auto}
+#pad.southpaw #stick{right:calc(var(--r) + var(--side));left:auto}
+#pad #useNow{position:absolute;bottom:calc(var(--b) + var(--lift));left:46%;transform:translateX(-50%);padding:7px 15px;border-color:#e8c67a;color:#ffe2a3;font:600 15px Georgia;border-radius:8px}
+#pad.southpaw #useNow{left:54%}
+#pad.narrow #useNow{bottom:calc(var(--b) + var(--lift) + max(var(--dial),var(--key)*2 + 5px) + 7px);left:50%}
+#pad.narrow .quick{top:calc(var(--t) + 84px)}
+#pad.short .quick{top:calc(var(--t) + 4px)}
+#pad.short #useNow{bottom:calc(var(--b) + var(--lift) + var(--key)*2 + 11px);left:50%}
+.play:has(#pad) :is(#labels,#tools,#action,#status,#objective){pointer-events:none}
+.play:has(#pad) :is(#tools,#action){display:none}
+.play:has(#pad) :is(#status,#objective){max-width:calc(50% - 145px);font-size:11px;max-height:75px;padding:6px;overflow:hidden}
+.play:has(#pad) #objective h3{font-size:1.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.play:has(#pad.narrow) :is(#status,#objective){max-width:45vw}
+.play:has(#pad.short) :is(#status,#objective){top:calc(env(safe-area-inset-top) + 52px);max-width:37vw;font-size:10px;max-height:65px}
+.play:has(#pad.short) #objective h3,.play:has(#pad.short) #status span{display:none}
+.play:has(#pad) #labels span{font-size:11px}
+#notice{max-width:82vw;text-align:center;pointer-events:none}
+@media(pointer:coarse),(max-width:820px){
+ #overlay :is(section,aside,article,nav) button{min-height:44px;touch-action:manipulation}
+ #overlay section,#overlay aside{overscroll-behavior:contain;touch-action:pan-y}
+ #overlay section{max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:18px}
+ #overlay .grid button{overflow-wrap:anywhere}
+ #overlay.film,#overlay.title,#overlay.inspect{overflow-y:auto;overscroll-behavior:contain}
+ #overlay.title header{margin-block:auto;padding-block:26px 58px}
+ #overlay.title footer{position:fixed;bottom:0;padding:8px;background:#061816ed;pointer-events:none;font-size:9px}
+ #overlay.battle aside{bottom:max(5px,env(safe-area-inset-bottom));max-height:54dvh;width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 14px);padding:6px}
+ #overlay.battle aside .row{gap:5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(128px,40%),1fr))}
+ #overlay.battle aside button{padding:5px 7px;font:600 12px/1.3 system-ui;overflow-wrap:anywhere}
+ #overlay.battle .fighter{max-height:37dvh;overflow:auto}
+ #overlay.battle .fighter h3{font-size:14px}
+ #overlay.film{border-block-width:3vh}
+ #overlay.film article{margin:auto 14px 20px}
+ #overlay.film h1{font-size:clamp(26px,6vw,44px)}
+}
+@media(max-width:460px){#overlay section .grid{gap:6px}#overlay section .grid button{font-size:13px;padding:5px}}
+#risk:not(:empty){position:absolute;top:31%;left:50%;transform:translateX(-50%);padding:5px 10px;background:#390e08db;color:#ffe7c2;pointer-events:none;font:600 12px system-ui;text-align:center}
+.play #status,.play #objective,.play #tools,.play #action{background:linear-gradient(120deg,#031a18f5,#051b18d4);border:1px solid #a78244b8;border-left:2px solid #efc678;box-shadow:0 2px 14px #0a160f3d}
+.play h3{color:#ffdc90}
+.play .meter i{background:linear-gradient(90deg,#239d87,#acf7a7)}
+.play .meter+.meter i{background:linear-gradient(90deg,#ab702e,#ffd980)}
+.atlas>div{aspect-ratio:110/128}
+.play:has(#pad) #objective:has(.bearing) h3{display:none}
+.play:has(#pad) #objective .bearing{font-size:11px;line-height:1.15;margin-top:2px;padding-top:2px}
+.play:has(#pad) #objective:has(.bearing) small{display:none}
+.play:has(#pad) #objective{line-height:1.2}
+#overlay.play:has(#pad) #notice{top:28%}
+@media(pointer:coarse),(max-width:820px){
+ #notice{top:29%;font-size:13px;padding:7px 10px}
+ #overlay.title{align-items:flex-start}
+ #overlay.title header{flex:none}
+ .panel section .row{gap:6px}
+ #overlay.inspect button{min-height:44px}
+ #overlay section :is(button,label){touch-action:manipulation}
+ #overlay section input[type=range]{min-height:44px}
+ #overlay section footer{position:sticky;bottom:-18px;background:#071e1d;padding:5px 0}
+}
+@media(orientation:landscape) and (max-height:470px){
+ #overlay.title{align-items:safe center;justify-content:flex-start;padding-left:6vw}
+ #overlay.title header{width:63vw;margin:auto;padding-block:12px 36px}
+ #overlay.title header nav{grid-template-columns:1fr 1fr;gap:3px}
+ #overlay.title nav button{font:500 14px/1.1 system-ui;min-height:44px;width:auto;letter-spacing:0;background:#0d2526a3;border:1px solid #d4ab7255}
+ #overlay.title h1{font-size:9vh}
+ #overlay.title .crest,#overlay.title .rule{display:none}
+ #overlay.film article{overflow:auto;max-height:85dvh}
+}
+@media(orientation:portrait){
+ #overlay.title{align-items:safe center}
+ #overlay.panel section{width:96vw}
+}
+#pad.raised #useNow{bottom:calc(var(--b) + var(--lift) + var(--key)*2 + 13px);left:50%}
+.play:has(#pad) #status{max-height:74px}
+.play:has(#pad) #status small{text-overflow:ellipsis;white-space:nowrap;display:block;overflow:hidden}
+.play:has(#pad.narrow) #status span{display:none}
+.play:has(#pad.narrow) #objective,.play:has(#pad.narrow) #status{max-width:42%}
+.play:has(#pad.narrow) #objective h3{font-size:12px}
+.play:has(#pad.short) #objective{max-width:42%}
+@media (max-width:360px){
+ #pad .quick button{font-size:11px;padding:3px}
+ #pad .quick{gap:2px}
+}

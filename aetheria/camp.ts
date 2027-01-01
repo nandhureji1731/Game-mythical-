@@ -1,5 +1,5 @@
-import {species,regions,elements,colors,orbs,prices,skills,weapons,ranks,villagers,quests,chapter} from "./atlas"
-import {region,team,lead,hpLimit,maxHP,petName,level,train,heal,has,set,type Save} from "./save"
+import {crossings,gateOf,planeOf,planes,habitats,mountMode,gifts,species,regions,elements,colors,orbs,prices,skills,weapons,ranks,villagers,quests,chapter} from "./atlas"
+import {aspects,paths,region,team,lead,hpLimit,maxHP,petName,level,train,heal,has,set,type Save} from "./save"
 import {button as b,panel,show,row,grid,film,escapeText,meter,message} from "./ui"
 import {west,east} from "./trials"
 import {chord} from "./audio"
@@ -32,9 +32,9 @@ export function camp(f:Field,close:()=>void,persist:()=>void){
  ;[ids[0],ids[slot]]=[ids[slot],ids[0]]
  f.refresh();persist();message("Leading · "+petName(lead(s)))
  }
- function inspect(id:number,form:number,back:()=>void,variant=false){
+ function inspect(id:number,form:number,back:()=>void,variant=false,aspect=0){
   const a=species[id]
-  f.inspect(id,form,variant)
+  f.inspect(id,form,variant,aspect)
   const exit=()=>{f.inspect();back()}
   show("inspect",'<article><small>'+regions[a.region].name+' · '+ranks[a.rank]+'</small><h2>'+a.name+'</h2><h3>'+a.form+' · '+elements[a.element]+'</h3><p>'+a.moves.join("<br>")+'</p><p>Habitat · '+chapter(a.region*10+a.habitat)[0]+'</p>'+b("Back",exit)+'</article>',exit)
  }
@@ -43,24 +43,26 @@ export function camp(f:Field,close:()=>void,persist:()=>void){
  const req=p.form===0?6:14,can=p.level>=req&&p.bond>=req*2&&s.crystals>=2
  const use=()=>ids.length<6?change(()=>ids.push(i)):panel("Exchange with",grid(ids.map((j,k)=>b(escapeText(petName(s.pets[j])),()=>change(()=>ids[k]=i)))),()=>details(i))
  const edit=(fn:()=>void)=>{fn();persist();details(i)}
- panel(escapeText(petName(p)),'<p>'+a.name+" · "+a.form+" · "+p.trait+(p.iridescent?" · Iridescent":"")+" · "+elements[a.element]+" · "+ranks[a.rank]+"</p>"+
- '<p>Lv '+p.level+" · "+p.xp+" / 60 XP · "+p.hp+" / "+maxHP(p)+" HP · Bond "+p.bond+" · Form "+(p.form+1)+"</p><p>"+a.moves.join("　·　")+"</p>"+
- row(b("Inspect",()=>inspect(p.id,p.form,()=>details(i),p.iridescent)),owned(i)?b("Lead",()=>{select(ids.indexOf(i));party()}):b("Add to party",use),
+ panel(escapeText(petName(p)),'<p>'+a.name+" · "+a.form+" · "+p.trait+(p.branch?" · "+paths[p.branch]:"")+(p.aspect?" · "+aspects[p.aspect]:p.iridescent?" · Iridescent":"")+" · "+elements[a.element]+" · "+ranks[a.rank]+"</p>"+
+ '<p>Lv '+p.level+" · "+p.xp+" / 60 XP · "+p.hp+" / "+maxHP(p)+" HP · Bond "+p.bond+" · Form "+(p.form+1)+"</p><p>"+mountMode(p.id)+" · "+gifts[a.element]+" · "+a.moves.join("　·　")+"</p>"+
+ row(b("Rest together",()=>edit(()=>{p.hp=maxHP(p);p.bond=Math.min(100,p.bond+2);s.time+=30}),p.hp>=maxHP(p)),b("Inspect",()=>inspect(p.id,p.form,()=>details(i),p.iridescent,p.aspect)),owned(i)?b("Lead",()=>{select(ids.indexOf(i));party()}):b("Add to party",use),
+ owned(i)&&ids.length>1?b("Move to reserve",()=>change(()=>ids.splice(ids.indexOf(i),1))):"",
  b("Feed · "+s.food,()=>edit(()=>{s.food--;train(p,25);p.hp=maxHP(p)}),!s.food),
  b("Train · 12 coins",()=>edit(()=>{s.coins-=12;train(p,35)}),s.coins<12),
  b("Rename",()=>edit(()=>{const name=window.prompt("Companion name",petName(p));if(name!==null)p.nick=name.trim().slice(0,22)})))+
  (p.form<2?'<p>Evolution requires level '+req+", bond "+req*2+" and two crystals.</p>"+b("Evolve",()=>{
- p.form++;s.crystals-=2;p.hp=maxHP(p);persist();f.refresh();chord();f.inspect(p.id,p.form,p.iridescent)
- film(escapeText(petName(p)),"Evolution · Form "+(p.form+1),"The new crest glows. Health and attack have increased.",()=>{f.inspect();details(i)})},!can):"<p>Final transformation</p>"),party,"Aetherling · "+regions[a.region].name)
+ p.form++;s.crystals-=2;p.hp=maxHP(p);persist();f.refresh();chord();f.inspect(p.id,p.form,p.iridescent,p.aspect)
+ film(escapeText(petName(p)),"Evolution · Form "+(p.form+1),"Your crest unlocks a stronger field ability and a longer ward.",()=>{f.inspect();details(i)})},!can):"<p>Final transformation</p>")+
+ (p.form===2&&!p.branch?"<p>Choose a permanent path at 50 bond for three crystals. Vanguard gains 24% attack. Protector reduces incoming damage by 24%.</p>"+row(...[1,2].map(k=>b(paths[k],()=>{if(confirm("Choose "+paths[k]+" permanently?"))edit(()=>{p.branch=k;s.crystals-=3;f.refresh()})},p.bond<50||s.crystals<3))):""),party,"Aetherling · "+regions[a.region].name)
  }
  function guide(page=0,r=f.r){
- const list=species.slice(r*60+page*10,r*60+page*10+10)
- panel("Field guide",grid(list.map(a=>{
+ const list=species.filter(a=>a.region===r).slice(page*10,page*10+10)
+ panel("Field guide",row(b("Originals",()=>guide(0,r)),b("Islands",()=>guide(7,r)),b("Sundial",()=>guide(10,r)))+grid(list.map(a=>{
  const caught=s.pets.some(p=>p.id===a.id)
  return b(portrait(a.id)+(caught?"✓ ":"")+a.name+' <small>'+ranks[a.rank]+'</small>',()=>{
- panel(a.name,b("View in 3D",()=>inspect(a.id,0,()=>guide(page,r)))+"<p>"+ranks[a.rank]+" · "+elements[a.element]+" · "+a.form+"</p><p>Habitat · "+chapter(r*10+a.habitat)[0]+"</p><p>"+a.moves.join(" · ")+"</p><p>"+(a.rank>=4?"Challenge the guardian beyond the trial. Weaken it to one quarter health to bind it.":(a.rank===3?(a.id%2===0?"Look for it after dark. ":"Look in daylight or bad weather. "):"")+"Approach it in the wild and press C.")+"</p>",()=>guide(page,r),regions[r].name)
+ panel(a.name,"<small>Gallery #"+String(a.id+1).padStart(3,"0")+"</small><br>"+b("View in 3D",()=>inspect(a.id,0,()=>guide(page,r)))+(a.id>=500?"<p>"+planes[planeOf(a.id)]+" · "+crossings[gateOf(a.id)]+" · Map "+(20+gateOf(a.id))+"</p>":a.id>=350?"<p>"+habitats[(a.id-350)%3]+" · Map "+(15+(a.id-350)%3)+"</p>":a.id>=300?"<p>New arrival · southern beacon, map marker 13.</p>":"")+"<p>"+ranks[a.rank]+" · "+elements[a.element]+" · "+a.form+"</p><p>Habitat · "+chapter(r*10+a.habitat)[0]+"</p><p>"+mountMode(a.id)+" · "+gifts[a.element]+"<br>"+a.moves.join(" · ")+"</p><p>"+(a.rank>=4?"Challenge the guardian beyond the trial. Weaken it to one quarter health to bind it.":(a.rank===3&&a.id<500?(a.id%2===0?"Look for it after dark. ":"Look in daylight or bad weather. "):"")+"Approach it and press C or Battle.")+"</p>",()=>guide(page,r),regions[r].name)
  })
- }))+row(b("◀",()=>guide(page-1,r),page===0),b("Page "+(page+1)+" / 6",()=>guide((page+1)%6,r)),b("▶",()=>guide(page+1,r),page===5),b("Change region",()=>guide(0,(r+1)%5))),close,regions[r].name+" · "+new Set(s.pets.map(p=>p.id)).size+" / 300 collected")
+ }))+row(b("◀",()=>guide(page-1,r),page===0),b("Page "+(page+1)+" / 15",()=>guide((page+1)%15,r)),b("▶",()=>guide(page+1,r),page===14),b("Change region",()=>guide(0,(r+1)%5))),close,regions[r].name+" · "+new Set(s.pets.map(p=>p.id)).size+" / 750 collected")
  }
  function shop(){
  function buy(label:string,cost:number,fn:()=>void){return b(label+" · "+cost,()=>{s.coins-=cost;fn();persist();shop()},s.coins<cost)}
@@ -97,7 +99,7 @@ export function camp(f:Field,close:()=>void,persist:()=>void){
  },done||active&&!ready)
  }
  panel(villagers[i]+" of "+r.towns[Math.floor(i/2)],"<p>“We kept the road open for your grandfather. Will you do the same for us?”</p>"+
- grid([request("A",quests[i]+" in the western cave",has(s,"cave")),request("B",["Defeat a red-marked prowler","Catch a fish by the water","Recover a buried chest","Befriend a local wild creature","Repair the lens tower"][i%5],i%5===3?s.pets.some(p=>p.id%60<52&&species[p.id].habitat===i&&p.id!==f.r*60&&species[p.id].region===f.r):has(s,["hunt","fish","chest","friend","lens"][i%5]))])+
+ grid([request("A",quests[i]+" in the western cave",has(s,"cave")),request("B",["Defeat a red-marked prowler","Catch a fish by the water","Recover a buried chest","Befriend a local wild creature","Repair the lens tower"][i%5],i%5===3?s.pets.some(p=>species[p.id].rank<4&&species[p.id].habitat===i&&p.id!==f.r*60&&species[p.id].region===f.r):has(s,["hunt","fish","chest","friend","lens"][i%5]))])+
  "<p>Each errand earns 55 coins, two crystals and 60 XP.</p>",close,r.name+" · "+chapter(s.index)[0])
  }
  function rest(){heal(s);persist();message("Rested · Health restored and Bronze orbs restocked");close()}
@@ -108,8 +110,3 @@ export function camp(f:Field,close:()=>void,persist:()=>void){
  }
  return {party,storage,guide,shop,smith,bag,drink,talents,requests,rest,journal,select}
 }
-
-
-
-
-

@@ -1,4 +1,11 @@
 import "./style.css"
+import "./web.css"
+import {slot,selectSlot} from "./save"
+import {portal} from "./portal"
+import {register} from "./install"
+import {slots,download} from "./transfer"
+import {controls as pad,fullscreen} from "./touch"
+import {adapt,suggested,power,saver} from "./performance"
 import * as T from "three"
 import RAPIER from "@dimforge/rapier3d-compat"
 import {camera,quality,presets,resize} from "./render"
@@ -12,20 +19,31 @@ import {battle} from "./battle"
 import {camp} from "./camp"
 import {west,east,puzzle} from "./trials"
 let s:Save,field:Field,menus:ReturnType<typeof camp>,old:Save|null,home=true,origin=0,last=0,elapsed=0
+let landing:()=>void
+function manage(){
+ slots(title,(n,value)=>{
+  old=selectSlot(n)
+  s=value||old||compatible()
+  if(value)persist()
+  field.s=s;menus=camp(field,play,persist);field.build()
+  title()
+ })
+}
 const persist=()=>{save(s,message);old=s}
 const reg=()=>regions[region(s)]
-const savePrefs=()=>{try{localStorage.setItem("aetheria-settings",JSON.stringify({reduced,quality,mix}))}catch{}}
+const savePrefs=()=>{try{localStorage.setItem("aetheria-settings",JSON.stringify({reduced,quality,saver,mix,preset:presets[quality]}))}catch{}}
 function play(){
  keys.clear();home=false
- show("play",'<div id="status"></div><div id="objective"></div><div id="labels"></div><div id="action"></div><div id="tools"></div><div id="shortcut">WASD Move　 Shift Run　 Space Jump　 Z Attack　 X Dodge　 Q Ally　 E Interact　 C Battle　 P Party　 M Map　 Esc Menu</div>')
+ show("play",'<div id="status"></div><div id="objective"></div><div id="labels"></div><div id="action"></div><div id="tools"></div><div id="shortcut">WASD / ↑↓←→ Move　 Shift Run　 Space Jump　 Z Attack　 X Dodge　 Q Ally　 E Interact　 C Battle　 P Party　 M Map　 Esc Menu</div>')
+ pad(field,code=>key(new KeyboardEvent("keydown",{code})),keys)
  hud()
 }
 function title(){
  home=true;keys.clear();message()
  show("title",'<header><div class="crest">✦</div><small>The Lost Legacy</small><h1>Guardians <em>of</em><br>Aetheria</h1><div class="rule">◆</div><nav>'+
  (old?b("Continue journey",()=>{s=old!;field.s=s;menus=camp(field,play,persist);field.build();play()}):"")+
- b("New journey",()=>old?panel("Start again?","<p>Replace your Guardians of Aetheria save? Your earlier 2D save remains separate.</p>"+b("Replace journey",begin),title):begin())+
- b("World atlas",()=>atlas(true))+b("Settings",settings)+b("Controls",controls)+b("Credits",credits)+'</nav></header><footer>✧　 FIVE REGIONS　　 /　　 300 AETHERLINGS <span>2.0　·　'+presets[quality]+'</span></footer>')
+ b("New journey",()=>old?panel("Start again?","<p>Replace the journey in slot "+slot+"? Your earlier 2D save remains separate.</p>"+b("Replace journey",begin),title):begin())+
+ b("Save slots · "+slot,manage)+b("World atlas",()=>atlas(true))+b("Settings",settings)+b("Controls",controls)+b("Website",landing)+'</nav></header><footer>✧　 FIVE REGIONS　　 /　　 300 AETHERLINGS <span>3.0　·　'+presets[quality]+'</span></footer>')
 }
 function begin(){
  s=compatible();field.s=s;menus=camp(field,play,persist);home=false
@@ -40,16 +58,21 @@ function travelTo(i:number){
  const [label,line]=chapter(i)
  film(label,reg().name+" · Chapter "+(i%10+1),line,play,"Enter the valley")
 }
-const returnMenu=()=>home?title():pause()
+let settingsFromSite=false
+function returnMenu(){
+ if(settingsFromSite){settingsFromSite=false;landing();return}
+ if(home)title();else pause()
+}
 function controls(){
- panel("Controls",'<div class="list">'+["WASD / arrows　Move","Drag with mouse　Look around","Wheel　Camera distance","Space　Jump","Shift　Sprint","E　Interact / confirm","Z　Use weapon","X　Dodge","Q　Companion ability","F　Lantern","C　Challenge nearby creature / Capture","1–6　Select leader","P　Party and Sanctuary","B　Field guide","I　Satchel and equipment","K　Skill tree","M　Map and travel","J　Journal","H　Hint","R　Drink potion","Esc　Pause or return"].map(v=>"<p>"+v+"</p>").join("")+"</div>",returnMenu)
+ panel("Controls",'<div class="list">'+["Touch　Drag the stick to move, push to the rim to run.","Swipe the world to look. Use Menu for items, skills and hints.","WASD / arrows　Move","Drag with mouse　Look around","Wheel　Camera distance","Space　Jump","Shift　Sprint","E　Interact / confirm","Z　Use weapon","X　Dodge","Q　Companion ability","F　Lantern","C　Challenge nearby creature / Capture","1–6　Select leader","P　Party and Sanctuary","B　Field guide","I　Satchel and equipment","K　Skill tree","M　Map and travel","J　Journal","H　Hint","R　Drink potion","Esc　Pause or return"].map(v=>"<p>"+v+"</p>").join("")+"</div>",returnMenu)
 }
 function settings(){
- const levels=presets.map((v,i)=>b(v+(quality===i?" ✓":""),()=>{resize(i);field.build();savePrefs();settings()}))
- panel("Settings",row(...levels)+"<p>Changing quality returns Arjun to the sanctuary. Cinematic renders at 1.5× with a 1080p output ceiling.</p>"+
+ const levels=presets.map((v,i)=>b(v+(quality===i?" ✓":""),()=>{power(false);resize(i);field.build();savePrefs();settings()}))
+ panel("Settings",row(...levels)+"<p>"+["Reduced vegetation and static water · 0.75×","Planar water reflections · 1×","Ambient occlusion, light shafts and lens effects · 1.12×","Dense foliage, ground mist and finer shadows · 1.25×","Maximum detail and 4096 shadow map · 1.5×"][quality]+"<br>Changing quality returns Arjun to the sanctuary. Output capped at 1080p.</p>"+
  Object.entries(mix).map(([name,n])=>'<label>'+name+'<input type="range" id="'+name+'" value="'+n+'"></label>').join("")+
- row(b("Reduced motion · "+(reduced?"On":"Off"),()=>{motion(!reduced);savePrefs();settings()}),
- b("Fullscreen",()=>{if(document.fullscreenElement)void document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>message("Try F11"))})),returnMenu)
+ row(b("Battery saver · "+(saver?"On":"Off"),()=>{power(!saver);if(!saver)resize(suggested);field.build();savePrefs();settings()}),
+ b("Reduced motion · "+(reduced?"On":"Off"),()=>{motion(!reduced);savePrefs();settings()}),
+ b("Fullscreen",fullscreen)),returnMenu)
  for(const k of Object.keys(mix) as (keyof typeof mix)[]){
  const e=document.getElementById(k) as HTMLInputElement
  e.oninput=()=>{mix[k]=Number(e.value);volume();savePrefs()}
@@ -60,7 +83,7 @@ function credits(){
 }
 function pause(){
  keys.clear();persist()
- panel("Journey paused",grid([b("Resume",play),b("Save",()=>{persist();message("Save requested")}),b("Party",menus.party),b("Field guide",()=>menus.guide()),b("Map",map),b("Journal",menus.journal),b("Satchel",menus.bag),b("Skills",menus.talents),b("Controls",controls),b("Settings",settings),b("Return to sanctuary",()=>{field.reset();play()}),b("Main menu",title)]),play,reg().name+" · "+chapter(s.index)[0])
+ panel("Journey paused",grid([b("Resume",play),b("Save",()=>{persist();message("Save requested")}),b("Export save",()=>download(s)),b("Lantern",()=>{field.action("KeyF");play()}),b("Hint",hint),b("Party",menus.party),b("Field guide",()=>menus.guide()),b("Map",map),b("Journal",menus.journal),b("Satchel",menus.bag),b("Skills",menus.talents),b("Controls",controls),b("Settings",settings),b("Return to sanctuary",()=>{field.reset();play()}),b("Main menu",title)]),play,reg().name+" · "+chapter(s.index)[0])
 }
 function atlas(view=false){
  const state=home?old||s:s
@@ -186,7 +209,10 @@ function key(e:KeyboardEvent){
 }
 let drag=false
 function loop(now:number){
- const dt=Math.min(.06,(now-last)/1000);last=now
+ const interval=(now-last)/1000
+ if(saver&&interval<.031){requestAnimationFrame(loop);return}
+ if(screen==="play")adapt(interval)
+ const dt=Math.min(.06,interval);last=now
  const active=screen==="play";field.day=Math.sin(field.phase)
  field.tick(dt,active,home)
  if(active){
@@ -195,31 +221,44 @@ function loop(now:number){
  }
  requestAnimationFrame(loop)
 }
+async function stage(n:number,label:string){
+ const p=document.querySelector<HTMLProgressElement>("#launch progress")
+ if(p)p.value=n
+ document.querySelector("#launch span")!.textContent=label
+ await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+}
 async function boot(){
+ register()
+ await stage(2,"Awakening the guardians…")
  await RAPIER.init()
+ await stage(3,"Opening your journeys…")
  old=await load();s=old||compatible()
- let q=1
+ let q:number=suggested,eco=false
+ motion(matchMedia('(prefers-reduced-motion: reduce)').matches)
  try{const v=JSON.parse(localStorage.getItem("aetheria-settings")||"{}")
- if([0,1,2,3].includes(v.quality))q=v.quality
- motion(!!v.reduced);if(v.mix)Object.assign(mix,v.mix)
+ if(presets.includes(v.preset))q=presets.indexOf(v.preset)
+ else if([0,1,2,3].includes(v.quality))q=v.quality===3?4:v.quality
+ eco=v.saver===true;if(typeof v.reduced==='boolean')motion(v.reduced);if(v.mix)Object.assign(mix,v.mix)
  }catch{}
- resize(q);field=new Field(s);menus=camp(field,play,persist)
- title()
+ await stage(4,"Growing the valley…")
+ resize(q);if(eco)power(true)
+ field=new Field(s);menus=camp(field,play,persist)
+ landing=portal(field,title,manage,()=>{settingsFromSite=true;settings()},()=>{settingsFromSite=true;credits()})
+ await stage(5,"Lighting the first path…")
+ landing()
+ document.getElementById("launch")?.remove()
  window.addEventListener("keydown",key);window.addEventListener("keyup",e=>keys.delete(e.code))
- window.addEventListener("pointerdown",e=>{audio();if(screen==="play"&&e.button===0)drag=true})
+ window.addEventListener("pointerdown",e=>{audio();if(screen==="play"&&e.pointerType==="mouse"&&e.button===0)drag=true})
  window.addEventListener("pointerup",()=>drag=false)
- window.addEventListener("pointermove",e=>{if(drag&&screen==="play"){
+ window.addEventListener("pointermove",e=>{if(drag&&e.pointerType==="mouse"&&screen==="play"){
  field.yaw-=e.movementX*.005;field.pitch=T.MathUtils.clamp(field.pitch+e.movementY*.004,-.07,1.1)}})
  window.addEventListener("wheel",e=>{if(screen==="play")field.dist=T.MathUtils.clamp(field.dist+e.deltaY*.006,3,10)})
  window.addEventListener("blur",()=>{drag=false;keys.clear();if(screen==="play")pause()})
- document.addEventListener("visibilitychange",()=>{if(document.hidden&&!home&&screen!=="panel")persist()})
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&screen==="play")pause()
+ else if(document.hidden&&!home&&screen!=="panel")persist()})
  requestAnimationFrame(loop)
 }
-boot().catch(err=>{ui.textContent="Could not load Aetheria. "+String(err)})
-
-
-
-
-
-
-
+boot().catch(err=>{
+ document.getElementById("launch")?.remove()
+ ui.textContent="Could not load Aetheria. Check WebGL 2 support and refresh. "+String(err)
+})

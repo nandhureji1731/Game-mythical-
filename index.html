@@ -1,1 +1,41 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Lost Legacy · Guardians of Aetheria</title><link rel="icon" href="data:,"></head><body><main><canvas id="world"></canvas><div id="overlay">Gathering the five winds…</div><div id="notice" role="status"></div></main><script type="module" src="./aetheria/main.ts"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071b1b">
+<meta name="description" content="Explore five realms inspired by India. Collect 300 Aetherlings in a free 3D adventure for browser and mobile.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Guardians of Aetheria · The Lost Legacy</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./crest.svg">
+<style>
+body{margin:0;background:#071b1b;color:#ffdf98}
+#launch{position:fixed;inset:0;z-index:100;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 39%,#16433e,#061414 68%);font:16px Georgia;padding:25px}
+#launch b{font:normal clamp(34px,6vw,68px) Georgia;letter-spacing:.06em}
+#launch i{margin:0 auto 38px;width:54px;height:54px;display:grid;place-items:center;transform:rotate(45deg);border:1px solid #ddb373;font:40px Georgia;box-shadow:0 0 55px #ffd46538}
+#launch progress{accent-color:#e8b763;margin:24px auto 12px;height:5px;width:210px}
+#launch span{font:12px system-ui;letter-spacing:.12em;color:#c5dcd3}
+</style>
+</head>
+<body>
+<main><canvas id="world"></canvas><div id="overlay"></div><div id="notice" role="status"></div></main>
+<div id="launch" role="status"><i>✦</i><b>Aetheria</b><progress max="5" value="1"></progress><span>Gathering the five winds…</span><noscript>Enable JavaScript to play.</noscript></div>
+<script>
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.installOffer=e})
+window.addEventListener('appinstalled',function(){window.installOffer=null})
+function launchError(reason){
+ const box=document.getElementById('launch')
+ if(!box)return
+ box.querySelector('span').textContent=reason
+ box.querySelector('progress')?.remove()
+}
+const canvas=document.getElementById('world')
+if(!window.WebAssembly||!window.WebGL2RenderingContext)launchError('This game needs WebGL 2 and WebAssembly. Try a recent browser with graphics acceleration enabled.')
+window.addEventListener('error',function(e){launchError('Loading failed. Check your connection and WebGL 2 support. '+(e.message||''))})
+canvas.addEventListener('webglcontextlost',function(e){e.preventDefault();document.getElementById('notice').textContent='Graphics interrupted. Reload the page and choose Low in Settings.'})
+setTimeout(function(){const p=document.querySelector('#launch progress');if(p&&p.value===1)launchError('The game is taking longer than expected. Check your connection and reload if necessary.')},45000)
+</script>
+<script type="module" src="./aetheria/main.ts"></script>
+</body></html>

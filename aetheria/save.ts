@@ -57,14 +57,29 @@ export function compatible():Save{
  }catch{}
  return s
 }
-function valid(s:Save){
- return s?.version===2&&Number.isInteger(s.index)&&s.index>=0&&s.index<50&&
- [s.coins,s.xp,s.health,s.time].every(Number.isFinite)&&
+const whole=(n:number,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
+export function valid(s:Save){
+ return s?.version===2&&whole(s.index,49)&&Number.isFinite(s.health)&&Number.isFinite(s.time)&&s.time>=0&&
+ [s.coins,s.xp,s.potions,s.crystals,s.food,s.won,s.falls,s.legacy,s.captures].every(n=>whole(n))&&
+ whole(s.forge,10)&&whole(s.armor,6)&&
  [s.flags,s.done,s.seen,s.skills,s.orbs,s.weapons,s.teams,s.pets].every(Array.isArray)&&
- s.pets.every(p=>!!species[p.id]&&Number.isFinite(p.hp)&&Number.isFinite(p.level)&&typeof p.nick==="string")&&
- s.orbs.length===7&&s.orbs.every(n=>Number.isInteger(n)&&n>=0)&&s.done.every(i=>Number.isInteger(i)&&i>=0&&i<50)&&s.flags.every(f=>typeof f==="string")&&s.teams.length===5&&s.teams.every((a,r)=>Array.isArray(a)&&(a.length>0||r!==region(s))&&a.length<=6&&new Set(a).size===a.length&&a.every(i=>!!s.pets[i]))
+ s.weapons.includes(s.equipped)&&s.weapons.every(i=>whole(i,4))&&s.skills.every(i=>whole(i,5))&&
+ s.seen.every(i=>whole(i,299))&&s.pets.every(p=>p&&whole(p.id,299)&&Number.isFinite(p.hp)&&whole(p.level,100)&&p.level>0&&
+ whole(p.form,2)&&whole(p.xp)&&whole(p.bond,100)&&typeof p.iridescent==="boolean"&&
+ ["Bold","Patient","Curious","Loyal"].includes(p.trait)&&typeof p.nick==="string"&&p.nick.length<=22)&&
+ s.orbs.length===7&&s.orbs.every(n=>whole(n))&&s.done.every(i=>whole(i,49))&&s.flags.every(f=>typeof f==="string")&&
+ s.teams.length===5&&s.teams.every((a,r)=>Array.isArray(a)&&(a.length>0||r!==region(s))&&a.length<=6&&new Set(a).size===a.length&&a.every(i=>whole(i,s.pets.length-1)))
 }
 const key="aetheria-v2"
+export let slot=1
+try{const n=Number(localStorage.getItem(key+"-slot"));if([1,2,3].includes(n))slot=n}catch{}
+export const journeys:(Save|null)[]=[null,null,null]
+export function selectSlot(n:number){
+ slot=n
+ try{localStorage.setItem(key+"-slot",String(n))}catch{}
+ return journeys[n-1]
+}
+const localKey=(n:number)=>n===1?key:key+"-"+n
 let db:IDBDatabase|undefined
 export async function load():Promise<Save|null>{
  try{
@@ -73,21 +88,38 @@ export async function load():Promise<Save|null>{
   req.onupgradeneeded=()=>req.result.createObjectStore("world")
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
  })
- const value=await new Promise<Save>((resolve,reject)=>{
-  const q=db!.transaction("world").objectStore("world").get(1)
-  q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)
- })
- if(valid(value))return value
  }catch{}
- try{const saved=JSON.parse(localStorage.getItem(key)||"null");if(valid(saved))return saved}catch{}
- return null
+ for(const n of [1,2,3]){
+  let stored:Save|null=null
+  if(db)try{
+   const v=await new Promise<Save>((resolve,reject)=>{
+    const req=db!.transaction("world").objectStore("world").get(n)
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
+   })
+   if(valid(v))stored=v
+  }catch{}
+  try{
+   const local=JSON.parse(localStorage.getItem(localKey(n))||"null")
+   if(valid(local)&&(!stored||localStorage.getItem(localKey(n)+"-pending")))stored=local
+  }catch{}
+  journeys[n-1]=stored
+ }
+ return journeys[slot-1]
 }
 export function save(s:Save,warn:(text:string)=>void){
+ const n=slot,id=localKey(n)
+ journeys[n-1]=s
  function fallback(){
-  try{localStorage.setItem(key,JSON.stringify(s))}catch{warn("Storage unavailable. Save could not be written.")}
+  try{
+   localStorage.setItem(id,JSON.stringify(s))
+   localStorage.setItem(id+"-pending","1")
+  }catch{warn("Storage unavailable. Export your journey before closing.")}
  }
  if(!db){fallback();return}
- try{const tx=db.transaction("world","readwrite");tx.onabort=fallback;tx.objectStore("world").put(s,1)}catch{fallback()}
+ try{
+  const tx=db.transaction("world","readwrite")
+  tx.onabort=fallback
+  tx.oncomplete=()=>{try{localStorage.removeItem(id+"-pending");localStorage.removeItem(id)}catch{}}
+  tx.objectStore("world").put(s,n)
+ }catch{fallback()}
 }
-
-

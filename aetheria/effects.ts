@@ -22,20 +22,22 @@ export function battleEffects(root:T.Group){
   if(age<0||age>(toss?1:.65))return
   const u=age/(toss?1:.65)
   const id=d?(ally?d.ally.id:d.enemy.id):active
-  const color=toss?gold:colors[species[id].element]
+  const sp=species[id],rare=sp.rank>=4
+  const color=toss?gold:colors[sp.element]
   burst.visible=true
   if(d)burst.position.set(ally||toss?2.7:-2.7,1,8)
   else burst.position.copy(player).y+=.78
   ring.material=material(color,1.68)
   ring.scale.setScalar(d?.35+1.12*u:8*u)
-  ring.rotation.x=d?0:Math.PI/2
+  ring.rotation.x=d&&!toss&&rare?u*Math.PI:d?0:Math.PI/2
   beam.intensity=17*Math.sin(Math.PI*u);beam.color.setHex(color)
   for(const {shard,velocity,angle} of sparks){
-   const r=velocity*(toss?1-u:u)*(d?1.3:4.6)
+   const r=velocity*(toss?1-u:u)*(d?rare?1.58:1.3:4.6)
+   const a=angle+(rare&&!toss?u*(sp.region+1)*.73:0)
    shard.material=material(color,2)
-   shard.position.set(r*Math.cos(angle),r*Math.sin(angle)+.8*u-1.1*u*u,.47*Math.sin(angle*7)*r)
+   shard.position.set(r*Math.cos(a),r*Math.sin(a)+.8*u-1.1*u*u,.47*Math.sin(angle*7)*r)
    shard.scale.set(.032,.19,.028).multiplyScalar(Math.sin(Math.PI*u))
-   shard.rotation.z=angle-Math.PI/2
+   shard.rotation.z=a-Math.PI/2
   }
  }
 }
@@ -53,9 +55,9 @@ export function weaponsFor(hero:T.Group){
  part(second,0xf0d284,0,0,.115,.2,.048,.04,new T.BoxGeometry())
  part(second,0xaccddd,0,0,.348,.039,.025,.248)
  return (w:number)=>{
- blades.forEach((m,i)=>{
+ blades.forEach(m=>{
  m.visible=w===0||w===2||w===4
- if(i===1)(m as T.Mesh).material=w===4?material(0xeec96b,.76,.8):material(0xbccbd5,0,.88)
+ if(m.name==="blade")(m as T.Mesh).material=w===4?material(0xeec96b,.76,.8):material(0xbccbd5,0,.78)
  })
  bow.visible=w===1;staff.visible=w===3;second.visible=w===2
  grip.scale.z=w===2?.52:w===4?1.28:1

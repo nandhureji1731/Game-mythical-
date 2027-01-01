@@ -1,6 +1,10 @@
 # The Lost Legacy · Guardians of Aetheria
 
-Version 2.0 source edition. Five fictional regions inspired by the landscapes of India. The campaign follows Arjun and his Aetherlings as they recover a travelling archive. The 3D game lives in aetheria/. The 1.2 project has a separate backup.
+Version 3.0 website and app source edition. Five fictional regions inspired by the landscapes of India. The campaign follows Arjun and his Aetherlings as they recover a travelling archive. The 3D game lives in aetheria/. The 1.2 project has a separate backup.
+
+## Website and installable app
+
+See [PUBLISH.md](PUBLISH.md) for the free Cloudflare Pages workflow. Use **Build-Website.cmd** to prepare the release folder. Your existing 2.1 journey is in slot 1 at the original site address. Use Save slots & transfer to move between addresses. The browser manages installation and offline storage.
 
 ## Start in Windows or VS Code
 
@@ -19,9 +23,23 @@ npm.cmd run dev
 
 Use the exact local address printed in the terminal. Reuse the same host and port for browser saves. The launcher uses 127.0.0.1. The old dist directory, if present, still contains the 2D edition until you build. The source archive contains no installed dependencies or built game.
 
+## Graphics in 3.0
+
+Use Settings on the title screen. Initial detail depends on device memory, thread count and touch input. Resolution can adapt to frame rate. Battery Saver uses Low and targets 30 fps. Changing presets during play returns Arjun to the sanctuary. Older Cinematic preferences retain the maximum quality setting. Slot 1 uses the existing 2.0 save format and storage key.
+
+| Preset | Internal scale per axis | Main features |
+| --- | --- | --- |
+| Low | 0.75× | Sparse ground cover, static water |
+| Medium | 1× | Planar reflections, rain ripples and falling leaves |
+| High | 1.12× | Screen-space occlusion, shafts, depth of field and camera blur |
+| Ultra | 1.25× | Low mist, denser foliage and finer terrain |
+| Cinematic | 1.5× | Maximum vegetation and shadow detail |
+
+Output is capped at 1920 × 1080. Cinematic can render internally at 2880 × 1620. GPU cost varies with the device and scene. Reduced Motion disables lightning flashes, camera blur, encounter zooms and falling leaves. The renderer generates its textures and models locally.
+
 ## Your first expedition
 
-Choose New journey and select your companion. Walk to the amber west and river waystones and press E. Their inscriptions appear in J. Visit the north gate, solve the chapter mechanism and return to the gate for a guardian battle. After victory, use the northern pass or M → World atlas to advance.
+Choose Play now → New journey and select your companion. Walk to the amber west and river waystones and press E. Their inscriptions appear in J. Visit the north gate, solve the chapter mechanism and return to the gate for a guardian battle. After victory, use the northern pass or M → World atlas to advance.
 
 - Approach ordinary roaming creatures and press C. Fight, weaken, switch or throw an orb. Red-marked prowlers are real-time enemies. Aim the camera towards them and press Z. Q uses the leading companion’s field power.
 - Ward builds energy and restores health. Surge can apply a condition. Spend three energy on Eclipse. Legendary and mythical guardians accept orbs at one quarter health. Their first defeat provides a last chance to capture. Revisit the gate for another attempt.

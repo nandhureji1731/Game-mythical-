@@ -21,10 +21,14 @@ export function habitatOpen(id:number,night:boolean,wet:boolean){
 export const sites=["Sanctuary","Village market","West stone","River stone","Guardian gate","Hidden cave","Fishing bank","Treasure chest","Lens tower","Old trail","Southern pass","Northern pass"]
 export function release(root:T.Object3D){
  root.traverse(o=>{
- if(o instanceof T.Mesh&&!sharedGeometry(o.geometry)){
+ if(!(o instanceof T.Mesh))return
  if(o instanceof T.InstancedMesh)o.dispose()
+ if(sharedGeometry(o.geometry))return
  if(!o.geometry.userData.once){o.geometry.dispose();o.geometry.userData.once=true}
- if(o.geometry instanceof T.PlaneGeometry)o.material.dispose()
+ if(o instanceof T.InstancedMesh||o.geometry instanceof T.PlaneGeometry){
+ for(const mat of [o.material].flat()){
+ if(!mat.userData.released){mat.dispose();mat.userData.released=true}
+ }
  }
  });root.removeFromParent()
 }
@@ -34,7 +38,7 @@ export class Field{
  player=hero();follower=new T.Group()
  wild:Actor[]=[];enemies:Actor[]=[];boss!:Actor
  markers:T.Group[]=[]
- stamina=100;vy=0;yaw=0;pitch=.31;dist=6;clock=0;cool=0;dodge=0;inv=0;attack=0;flash=0;stepTime=0
+ stick=new T.Vector2();stamina=100;vy=0;yaw=0;pitch=.31;dist=6;clock=0;cool=0;dodge=0;inv=0;attack=0;flash=0;stepTime=0
  lantern=true;wet=false;moving=0;target=-1;day=1
  ally=new T.Group();enemy=new T.Group();duel:Duel|null=null;orb=group(this.root);projectile=group(this.root)
  preview:T.Group|null=null
@@ -44,6 +48,7 @@ export class Field{
  showcase!:T.Group
  cast!:RAPIER.RigidBody
  lastThrow=-10
+ gait=0;stride=0;aim=new V();cameraCut=true
  flightSteps=0
  s:Save
  constructor(s:Save){this.s=s;this.build()}
@@ -55,7 +60,7 @@ export class Field{
  build(){
  const s=this.s,r=this.r,rng=random(43+s.index)
  const first=!this.land
- if(!first){this.land.tex.dispose();release(this.root);this.phys.free();this.phys=new RAPIER.World({x:0,y:-13,z:0});this.root=group(scene);this.player=hero();this.orb=group(this.root);this.projectile=group(this.root)}
+ if(!first){this.land.dispose();release(this.root);this.phys.free();this.phys=new RAPIER.World({x:0,y:-13,z:0});this.root=group(scene);this.player=hero();this.orb=group(this.root);this.projectile=group(this.root)}
  this.land=decorate(this.root,s.index,quality)
  this.root.add(this.player)
  this.fx=battleEffects(this.root)
@@ -101,7 +106,7 @@ export class Field{
  this.reset();this.refresh()
  }
  reset(){
- this.shotTime=0;this.attack=0;this.dodge=0;this.flash=0;this.moving=0;this.pos.copy(this.point(0));this.pos.z+=1;this.vy=0;this.inv=2;this.cool=0;this.stamina=100;this.yaw=0;this.pitch=.28;this.target=-1
+ this.cameraCut=true;this.player.rotation.y=Math.PI;this.shotTime=0;this.attack=0;this.dodge=0;this.flash=0;this.moving=0;this.pos.copy(this.point(0));this.pos.z+=1;this.vy=0;this.inv=2;this.cool=0;this.stamina=100;this.yaw=0;this.pitch=.28;this.target=-1
  camera.position.copy(this.pos).add(new V(0,3,6))
  }
  refresh(){
@@ -117,7 +122,7 @@ export class Field{
  this.root.add(this.preview)
  }
  change(d:Duel|null){
- this.duel=d;this.orb.visible=false;this.allyId=-1;this.lastThrow=-10
+ this.cameraCut=true;this.duel=d;this.orb.visible=false;this.allyId=-1;this.lastThrow=-10
  if(d){this.enemy=animal(d.enemy.id,d.boss?2:0,d.enemy.iridescent);this.root.add(this.enemy)}
  else{release(this.enemy);release(this.ally);this.inv=2;this.player.visible=true}
  }
@@ -162,9 +167,10 @@ export class Field{
  s.time+=dt;this.inv-=dt;this.cool-=dt;this.flash-=dt;this.attack-=dt;this.dodge-=dt;this.stepTime-=dt
  const held=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
  const v=new V(held("KeyD","ArrowRight")-held("KeyA","ArrowLeft"),0,held("KeyS","ArrowDown")-held("KeyW","ArrowUp"))
+ if(this.stick.lengthSq()>.01)v.set(this.stick.x,0,this.stick.y)
  if(this.dodge>0&&!v.length())v.z=-1
  this.moving=v.length()?1:0
- const run=keys.has("ShiftLeft")&&this.stamina>2&&this.moving
+ const run=(keys.has("ShiftLeft")||this.stick.length()>.93)&&this.stamina>2&&this.moving
  this.stamina=T.MathUtils.clamp(this.stamina+(run?-8:16)*dt,0,100)
  v.normalize().applyAxisAngle(up,this.yaw)
  const dist=dt*(this.dodge>0?14:run?(s.skills.includes(0)?9:7):4.4)*(p.x>17&&species[lead(s).id].element!==1?.58:1)
@@ -177,9 +183,12 @@ export class Field{
  this.vy-=dt*(species[lead(s).id].element===2&&keys.has("Space")&&this.vy<0?5:15);const y=Math.max(-1.42,this.floor(p.x,p.z))
  p.y=Math.max(y,p.y+this.vy*dt);if(p.y===y)this.vy=0
  if(this.moving){
- this.player.rotation.y=Math.atan2(v.x,v.z)
+ const turn=Math.atan2(v.x,v.z)-this.player.rotation.y
+ this.player.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*19))
  if(this.stepTime<=0&&p.y===y){hiss(p.x>16?1800:370,.115,.1,"Effects");this.stepTime=run?.26:.41}
  }
+ this.stride=T.MathUtils.damp(this.stride,this.moving*(run?1.33:1),15,dt)
+ this.gait+=dt*(run?16:11)
  this.player.rotation.z=this.dodge>0?-.32:0
  this.player.getObjectByName("lamp")!.visible=this.lantern
  this.arm(s.equipped)
@@ -187,6 +196,8 @@ export class Field{
  this.projectile.visible=this.shotTime>0
  const follow=p.clone().add(new V(1.42,0,.69).applyAxisAngle(up,this.yaw))
  this.follower.position.lerp(follow,1-Math.exp(-dt*5));this.follower.rotation.y=this.player.rotation.y
+ const fp=this.follower.position
+ fp.y=Math.max(-.48,this.floor(fp.x,fp.z))
  this.target=-1;let near=3.2
  for(let i=0;i<points.length;i++){
  const distance=this.point(i).distanceTo(p)
@@ -214,37 +225,46 @@ export class Field{
  m.position.y=this.floor(m.position.x,m.position.z)
  m.rotation.y=Math.atan2(dir.x,dir.z)
  m.children[m.children.length-1].scale.y=e.wind>0?.64:.19
- pose(m,this.clock,1)
+ pose(m,this.clock,e.wind>0||dir.length()<.7?0:.85)
  }
  }
  tick(dt:number,play:boolean,home:boolean){
  const t=this.clock+=dt,s=this.s,r=this.r
+ this.land.reveal()
  if(play)this.walk(dt)
  this.land.ring.rotation.z=reduced?0:t*.12
  this.land.ring.rotation.y=reduced?0:Math.sin(t*.4)*.35
  this.wet=!home&&(s.time%125>87||s.index%10===5)
  const d=this.duel
- this.showcase.visible=home;this.showcase.rotation.y=-.9+Math.sin(t*.3)*.13;pose(this.showcase,t,0)
+ const soil=this.land.groundMaterial
+ soil.roughness=T.MathUtils.damp(soil.roughness,this.wet&&r!==1?.43:.98,1.3,dt)
+ soil.color.setScalar(.67+.33*soil.roughness)
+ const lamp=this.player.getObjectByName("lamp")!
+ const bulb=lamp.children.find(o=>o instanceof T.PointLight) as T.PointLight
+ bulb.intensity=(this.day>0?2.7:9)*(1+.045*Math.sin(t*19)+.031*Math.sin(t*33))
+  this.showcase.visible=home&&!this.preview;this.showcase.rotation.y=-.9+Math.sin(t*.3)*.13;pose(this.showcase,t,0)
  this.fx(d,play&&this.flash>4.35,this.pos,5-this.flash,lead(s).id)
  this.player.visible=!home&&!d&&!this.preview;this.follower.visible=!home&&!d&&!this.preview&&lead(s).hp>0
- pose(this.player,t,this.moving,true,this.attack>0?Math.sin(this.attack/.36*Math.PI):0)
+ pose(this.player,t,this.stride,true,this.attack>0?Math.sin(this.attack/.36*Math.PI):0,this.gait,this.vy)
  pose(this.follower,t,this.moving)
  this.boss.model.visible=!home&&!d&&(!has(s,"boss")||!has(s,"tamed"+this.boss.id));pose(this.boss.model,t,0)
  this.wild.forEach((e,i)=>{
  const m=e.model;m.visible=!d&&!home&&!this.preview&&habitatOpen(e.id,this.day<0,this.wet)
  m.position.x=e.point.x+Math.sin(t*.41+i)*1.44;m.position.z=e.point.z+Math.sin(t*.18+i)*1.07+(this.wet?1.55:0);m.position.y=this.floor(m.position.x,m.position.z)
- m.rotation.y=Math.sin(t*.45+i)*1.45;pose(m,t,1)
+ m.rotation.y=Math.sin(t*.45+i)*1.45;pose(m,t+i,.37)
  })
  this.markers.forEach((m,i)=>{m.visible=!home&&!d&&!this.preview;m.children[1].position.y=2.9+Math.sin(t*2+i)*.17;m.children[1].rotation.y=t})
  for(const e of this.enemies)e.model.visible=!home&&!d&&!this.preview&&e.hp>0
  let look=this.pos.clone().addScaledVector(up,1.24),eye=new V(),focus=6
- if(home){
+ if(home&&!this.preview){
  const theta=reduced?0:Math.sin(t*.09)
- eye.set(10+theta*1.3,3.25,26);look.set(-2,1.5,1);focus=8
+ eye.set(10+theta*1.3,3.25,26);look.set(camera.aspect<1?8:3,1.5,9);focus=8
  }else if(this.preview){
  const g=this.preview
  g.rotation.y=reduced?.65:t*.44;pose(g,t,0)
- focus=4.25*g.scale.x;eye.set(0,1.73*g.scale.x,8+focus);look.set(.96*g.scale.x,.74*g.scale.x,8)
+ const narrow=camera.aspect<1
+ focus=(narrow?5.8:4.85)*g.scale.x
+ eye.set(0,1.73*g.scale.x,8+focus);look.set((narrow?0:1.36)*g.scale.x,(narrow?-.32:.74)*g.scale.x,8)
  }else if(d){
  d.clock+=dt
  if(this.allyId!==s.pets.indexOf(d.ally)){
@@ -272,26 +292,52 @@ export class Field{
  this.orb.position.set(ball.x,ball.y,ball.z);this.orb.rotation.y=t*8
  const core=this.orb.children[0] as T.Mesh;core.material=material(colors[d.orb],1.2)
  }
- eye.set(reduced?0:Math.sin(t*.34)*1.1,3.2,18-lung(d.hit)*.36);look.set(0,.24,bz);focus=10
+ // Establish the incoming opponent, then follow the attack or capture arc.
+ const intro=reduced?0:1-T.MathUtils.smoothstep(d.clock,.14,1.34)
+ const push=lung(d.strike)-lung(d.hit),capture=lung(d.throwAt+.42)
+ const impact= Math.abs(push)
+ eye.set(reduced?0:Math.sin(t*.34)*.85+intro*3.45-push*.91,3.2-intro*1.45-impact*.38,18-intro*4.9-impact*.71-capture*.81)
+ look.set(intro*2.61+push*.55+capture*.77,.34+.61*intro+.26*capture,bz)
+ if(camera.aspect<1)eye.z+=8*(1/camera.aspect-1)
+ focus=eye.distanceTo(look)
  }else{
  eye.set(Math.sin(this.yaw)*Math.cos(this.pitch),Math.sin(this.pitch),Math.cos(this.yaw)*Math.cos(this.pitch))
  const ray=new RAPIER.Ray(look,eye),hit=this.phys.castRay(ray,this.dist,true)
- const distance=hit?Math.max(.85,hit.timeOfImpact-.36):this.dist
+ let distance=hit?Math.max(.76,hit.timeOfImpact-.38):this.dist
+ // Sweep the sightline over terrain, including the bank when looking uphill.
+ for(let step=.75;step<distance;step+=.25){
+ const x=look.x+eye.x*step,z=look.z+eye.z*step
+ if(look.y+eye.y*step<Math.max(-.42,this.floor(x,z))+.31){distance=step;break}
+ }
  eye.multiplyScalar(distance).add(look)
- eye.y=Math.max(eye.y,this.floor(eye.x,eye.z)+.52)
+ eye.y=Math.max(eye.y,this.floor(eye.x,eye.z)+.52,.08)
  focus=distance
  }
- camera.position.lerp(eye,reduced?1:1-Math.exp(-dt*(d?7:13)));camera.lookAt(look)
- render(dt,t,r,focus,reduced,home?.78:this.phase,this.wet)
+ const cut=reduced||this.cameraCut
+ this.cameraCut=false
+ camera.position.lerp(eye,cut?1:1-Math.exp(-dt*(d?8:13)))
+ this.aim.lerp(look,cut?1:1-Math.exp(-dt*(d?10:24)))
+ if(!d&&!home&&!this.preview){
+ const line=camera.position.clone().sub(this.aim),length=line.length()
+ if(length>.01){
+ line.normalize()
+ const block=this.phys.castRay(new RAPIER.Ray(this.aim,line),length,false)
+ if(block)camera.position.copy(this.aim).addScaledVector(line,Math.max(.54,block.timeOfImpact-.34))
+ }
+ focus=camera.position.distanceTo(this.aim)
+ }
+ camera.lookAt(this.aim)
+ const fov=reduced?54:d?53-3*Math.exp(-d.clock*2):54+Math.max(0,this.stride-1)*10+Math.max(0,this.dodge)*11
+ camera.fov=T.MathUtils.damp(camera.fov,fov,7,dt);camera.updateProjectionMatrix()
+ for(const actor of this.wild.concat(this.enemies,this.boss)){
+ const model=actor.model,dist=model.position.distanceTo(camera.position)
+ if(dist>48+quality*8)model.visible=false
+ const fine=dist<14+quality*5
+ if(model.userData.fine!==fine){
+ model.userData.fine=fine
+ for(const part of model.userData.details as T.Mesh[])part.visible=fine
+ }
+ }
+ render(dt,t,r,focus,cut,home?.78:this.phase,this.wet)
  }
 }
-
-
-
-
-
-
-
-
-
-

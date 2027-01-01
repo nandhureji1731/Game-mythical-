@@ -16,7 +16,9 @@ ui.onclick=e=>{
  if(b&&!b.disabled)actions.get(Number(b.dataset.id))?.()
 }
 export function show(name:string,html:string,exit:Action=()=>{}){
+ ui.dispatchEvent(new Event("screenchange"))
  screen=name;back=exit;ui.className=name;ui.innerHTML=html
+ ui.scrollTop=0
  const use=new Set(Array.from(ui.querySelectorAll("button")).map(b=>Number(b.dataset.id)))
  for(const id of actions.keys())if(!use.has(id))actions.delete(id)
  ui.querySelector<HTMLButtonElement>("button:enabled")?.focus({preventScroll:true})
@@ -25,6 +27,7 @@ export function panel(title:string,body:string,exit:Action,sub="Guardians of Aet
  show("panel",'<section><small>'+sub+'</small><h2>'+title+'</h2>'+body+'<footer>'+button("Back",exit)+'</footer></section>',exit)
 }
 export function keys(e:KeyboardEvent){
+ if(screen==="landing")return
  if(e.code==="Escape"){back();return}
  if(e.target instanceof HTMLInputElement)return
  const bs=Array.from(ui.querySelectorAll<HTMLButtonElement>("button:enabled")),i=bs.indexOf(document.activeElement as HTMLButtonElement)

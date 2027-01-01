@@ -1,0 +1,42 @@
+{
+  "name": "Guardians of Aetheria",
+  "short_name": "Aetheria",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "description": "The Lost Legacy • A free 3D adventure across five realms",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#071b1b",
+  "background_color": "#071b1b",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

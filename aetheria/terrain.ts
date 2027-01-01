@@ -1,7 +1,9 @@
 import * as T from "three"
+import {profile} from "./surfaces"
+import {foliage,windMaterial,weathering} from "./botany"
 import {monuments} from "./landmarks"
 import {regions,chapter} from "./atlas"
-import {material,random,noise,group,part,curve} from "./models"
+import {material,random,group,part,curve} from "./models"
 export const waterY=-.42
 export function ground(x:number,z:number,r:number){
  const d=Math.min(1,Math.abs(x)/14)
@@ -24,25 +26,33 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  layout(index)
  const r=Math.floor(index/10),reg=regions[r],rng=random(971+index*417),root=group(scene),solids:Obstacle[]=[]
  const y=(x:number,z:number)=>ground(x,z,r)
- const mesh=new T.PlaneGeometry(172,176,172,176);mesh.rotateX(-Math.PI/2)
+ const detail=quality>=3?2:1
+ const mesh=new T.PlaneGeometry(172,176,172*detail,176*detail);mesh.rotateX(-Math.PI/2)
+ const dirt=random(93+index),scatter=random(477+index)
+ const pathDistance=(x:number,z:number)=>Math.min(Math.abs(x-1.1*Math.sin(z*.27))-1.87,x<9?Math.abs(z-16)-1.35:99,x<14?Math.abs(z+.9*x+17)-1.1:99)
  const pts=mesh.attributes.position,cols=[]
  for(let i=0;i<pts.count;i++){
  const x=pts.getX(i),z=pts.getZ(i),h=y(x,z)
  pts.setY(i,h)
- const path=Math.abs(x-1.1*Math.sin(z*.27))<2+rng()*.62 || Math.abs(z-16)<1.6&&x<9 || Math.abs(z+.9*x+17)<1.3&&x<14
- const base=new T.Color(path? (r===1?0x8899a7:0xbe9061):x>15?0x998a6e:reg.soil)
- base.multiplyScalar(.72+rng()*.36+.1*Math.sin(.6*x+z*.21))
+ const path=pathDistance(x,z)+dirt()*.46-.23
+ const base=new T.Color(reg.soil).lerp(new T.Color(0x91846b),T.MathUtils.smoothstep(x,14,17))
+ base.lerp(new T.Color(r===1?0x8899a7:0xb5906d),1-T.MathUtils.smoothstep(path,-.46,.63))
+ const rut=Math.exp(-((path+.82)**2)*11)
+ base.multiplyScalar(.68+dirt()*.29+.12*Math.sin(.6*x+z*.21)-.17*rut)
  cols.push(base.r,base.g,base.b)
  }
  mesh.computeVertexNormals();mesh.setAttribute("color",new T.Float32BufferAttribute(cols,3))
- const tex=noise(256);tex.repeat.set(43,44)
- const land=new T.Mesh(mesh,new T.MeshStandardMaterial({vertexColors:true,map:tex,bumpMap:tex,bumpScale:.16,roughness:.92}))
+ const tex=weathering(false),bark=weathering(true),masonry=weathering(false)
+ tex.repeat.set(58,59);tex.anisotropy=quality>1?8:2
+ bark.repeat.set(1,3)
+ const land=new T.Mesh(mesh,new T.MeshStandardMaterial({vertexColors:true,map:tex,bumpMap:tex,bumpScale:.066,roughness:.92,roughnessMap:tex}))
  land.receiveShadow=true;root.add(land)
  // Batch repeated architecture, foliage, and stones by surface and geometry.
  const box=new T.BoxGeometry(),trunk=new T.CylinderGeometry(.7,1,1,9),rock=new T.DodecahedronGeometry(1,1)
  const crown=new T.ConeGeometry(1,1,10),leaf=new T.SphereGeometry(1,8,5)
- const blade=new T.BufferGeometry()
- blade.setAttribute("position",new T.Float32BufferAttribute([-.04,0,0,.04,0,0,.03,.71,.14, .04,0,0,.12,.88,.19,.03,.71,.14],3));blade.computeVertexNormals()
+ const blade=foliage("grass"),spray=foliage("spray"),frond=foliage("palm"),flower=foliage("flower")
+ const pebble=new T.IcosahedronGeometry(1,0)
+ const pending:T.InstancedMesh[]=[]
  const batches=new Map<T.BufferGeometry,Map<number,T.Matrix4[]>>(),tmp=new T.Object3D()
  function add(g:T.BufferGeometry,color:number,x:number,h:number,z:number,w:number,b:number,d:number,rx=0,ry=0,rz=0){
  if(!batches.has(g))batches.set(g,new Map())
@@ -69,23 +79,36 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  if(r===2&&j%2===0){
  for(let b=0;b<4;b++)add(trunk,0x677735,x+b*.22,h+H*.5,z,.094,H,.094,0,0,(b-2)*.08)
  }else add(trunk,wood,x,h+H*.5-.3,z,.28*size,H+.7,.28*size,0,0,.035)
+ if(Math.abs(x)<32&&Math.abs(z)<49){
+ for(let k=0;k<6;k++){
+ const a=k*2.4+j,length=(.58+scatter()*.55)*size
+ add(trunk,wood,x+Math.cos(a)*length*.39,h+.13,z-Math.sin(a)*length*.39,.116*size,length,.13*size,0,a,-2.05)
+ }
+ }
  if(palm){
  for(let k=0;k<13;k++){
- const a=k*2.4,l=1.5*size
- for(let v=0;v<2;v++){
- const off=l*(.74+v*1.1)
- add(leaf,k%2?reg.leaf:shade,x+Math.cos(a)*off-.19,h+H+.35-v*.5,z-Math.sin(a)*off,l*.84,.096,.46*size,0,a,v?-.65:.26)
- }
+ const a=k*2.4+j,l=(2.95+.54*Math.sin(k*17))*size
+ add(frond,k%3?reg.leaf:0x75853e,x-H*.0175,h+H,z,l,l,l,0,a,.35-.063*k)
+ if(k<4)add(leaf,0x887344,x-H*.0175+.18*Math.cos(a),h+H-.15,z+.18*Math.sin(a),.14,.21,.14)
  }
  }else if(r===1){
  for(let k=0;k<4;k++){
+ if(quality>0)for(let n=0;n<7;n++){
+ const a=n*2.4+k,L=(1.8-.25*k)*size
+ add(spray,reg.leaf,x+L*.64*Math.cos(a),h+H*(.27+.146*k),z-L*.64*Math.sin(a),L*.82,.7,L*.59,0,a,-.18)
+ }
  add(crown,reg.leaf,x,h+H*(.48+.146*k),z,(2.4-.34*k)*size,H*.54,(2.4-.34*k)*size)
  add(crown,0xc7dae0,x,h+H*(.54+.146*k),z,(1.91-.27*k)*size,H*.41,(1.91-.27*k)*size)
  }
  }else{
  for(let k=0;k<9;k++){
  const a=k*2.4,b=rng()*2.4*size,u=x+b*Math.cos(a),v=z+b*Math.sin(a)
- add(rock,k%3?reg.leaf:shade,u,h+H+rng()*2,v,2*size,1.55*size,2.3*size,.2,a)
+ const top=h+H+rng()*2
+ add(rock,k%3?reg.leaf:shade,u,top,v,1.62*size,1.31*size,1.72*size,.2,a)
+ for(let n=0;n<(quality===0?2:quality>2?7:4);n++){
+ const theta=a+n*2.4
+ add(spray,n%3?reg.leaf:shade,u+size*Math.cos(theta),top+Math.sin(n*8)*size,v-size*Math.sin(theta),size,size,size,0,theta,.13)
+ }
  add(trunk,wood,(x+u)/2,h+H-1,v*.5+z*.5,.12,3,.12,0,a,-Math.atan2(b,2))
  }
  }
@@ -96,12 +119,21 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  const s=(x< -26&&r===4?4:.36)*rng()+.07
  add(rock,stone,x,y(x,z),z,s,s*.79,s*.85,rng(),rng(),rng())
  }
- for(let i=0;i<(quality+1)*4900;i++){
- const x=rng()*49-32,z=rng()*98-51
- if(Math.abs(x-1.1*Math.sin(z*.27))<2.3||x>16)continue
- const h=y(x,z)-.09,b=.28+rng()*.63
- add(blade,i%2?reg.leaf:r===1?0x92a9a3:0x89944b,x,h,z,1,b,1,0,i)
- if(i%19===0)add(leaf,i%3?0xf2b653:0xe48493,x,h+b*.65,z,.096,.063,.096)
+ const blooms=[0xeaa845,0xcd4253,0xc581b2,0xa08bd4,0xf0bc65]
+ for(let i=0;i<[3200,7600,11500,15800,19900][quality];i++){
+ const x=scatter()*49-32,z=scatter()*98-51,path=pathDistance(x,z)
+ const h=y(x,z),patch=Math.sin(x*1.2+Math.sin(z))+Math.cos(.87*z+.13*x)
+ if(path<.12||x>15.9){
+ if(i%4===0){
+ const s=.018+scatter()**3*.09
+ add(pebble,i%3?stone:0x938577,x,h+.008,z,s,.47*s,s*.75,.22,i)
+ }
+ continue
+ }
+ const b=(.17+scatter()*.38)*(.9+.23*patch)*(r===1?.54:1)*Math.min(1,path+.27)
+ add(blade,i%3?reg.leaf:r===1?0x92a9a3:0x89944b,x,h-.045,z,.57,b,.57,0,i)
+ if(patch>1&&i%4===0)add(flower,i%3?blooms[r]:0xffefc6,x,h,z,.74,b*1.22,.74,0,i)
+ if(i%43===0&&r!==1)add(spray,reg.leaf,x,h+.15,z,.53,.64,.56,0,i,.52)
  }
  function house(x:number,z:number,scale:number,shrine=false){
  const h=y(x,z),roof=[0x973f26,0x345062,0x785e37,0x463734,0xa4542c][r]
@@ -111,11 +143,18 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  brick(r===1?0xe0d6bf:wood,0,2,0,6,3.4,4.4)
  for(const side of [-1,1]){
  for(let k=-3;k<4;k++){
+ for(const ht of [.68,2.95,3.32]){
+ brick(r===1?0x953620:wood,k*1.12,ht,side*2.72,.32,.115,.32)
+ }
  brick(wood,k*1.12,1.93,side*2.72,.18,3.35,.18)
  brick(0xffbf54,k*.8,2,side*2.23,.54,1.55,.1)
  brick(wood,k*.8,2,side*2.32,.052,1.65,.09)
  }
+ for(let row=0;row<3;row++)brick(wood,0,1.38+.61*row,side*2.35,5.64,.052,.07)
+ brick(wood,0,3.47,side*2.72,7.9,.23,.27)
+ for(let k=-13;k<=13;k++)brick(k%2?roof:wood,k*.28,3.19,side*2.72,.13,.36,.16)
  for(let k=0;k<23;k++)add(box,roof,x+side*2.11*scale,h+4.35*scale,z+(k-11)*.32*scale,5*scale,.19*scale,.34*scale,0,0,-side*.49)
+ for(let k=0;k<9;k++)add(box,roof,x+side*(.23+.5*k)*scale,h+(5.5-.267*k)*scale,z,.11*scale,.15*scale,7.43*scale,0,0,-side*.49)
  brick(wood,side*4.21,3.22,0,.25,.3,7.6)
  }
  for(let i=0;i<5;i++)brick(stone,0,.43-i*.1,3+i*.37,3+i*.43,.19,.45)
@@ -130,12 +169,83 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  const x=-22+(i-5)*.78,z=-22,b=4.9-.18*(i-5)**2
  add(rock,stone,x,y(x,z)+b,z,1.37,1.46,2.57,.2,i)
  }
+ // Small regional landmarks near the trail, beyond the playable line of travel.
+ const artisan=random(1873+index)
+ if(r===0){
+  // Moored timber vallam and woven canopy, with water lilies along the bank.
+  for(const side of [-1,1]){
+   curve(root,wood,.105,[[21,.55,-2],[21+side*.93,.014,1],[21+side*.94,.014,5],[21,.61,9]],.82)
+   for(let j=0;j<5;j++)add(trunk,wood,21+side*.8,.67,1+j,.047,1.6,.047)
+  }
+  for(let j=0;j<35;j++){
+   const t=j/34,w=Math.sin(t*Math.PI)
+   add(box,wood,21,-.29+.75*(1-w)**4,-2+11*t,2.03*w+.06,.48,.34)
+  }
+  for(let j=-8;j<=8;j++){
+   const a=j*.17
+   add(box,0xb49154,21+1.06*Math.sin(a),1.11+.8*Math.cos(a),3,.19,.12,5,0,0,-a)
+  }
+  for(let i=0;i<106;i++){
+   const x=17+artisan()*3,z=artisan()*38-17
+   if(y(x,z)>-.51)continue
+   add(leaf,0x467140,x,-.4,z,.19,.019,.174,0,i)
+   if(i%6===0)for(let j=0;j<7;j++)add(leaf,0xffb7bc,x+.054*Math.cos(j),-.345,z+.054*Math.sin(j),.037,.068,.032,0,-j,-.85)
+  }
+ }else if(r===1){
+  const flags=[0x375598,0xeee9db,0xaa4036,0x407850,0xe5ae3b]
+  for(const z of [13,-6,-26]){
+   for(const d of [-1,1])add(trunk,wood,d*5,2,z,.073,6,.073)
+   curve(root,wood,.016,[[-5,4.88,z],[0,3.98,z],[5,4.88,z]],1)
+   for(let j=-10;j<=10;j++)add(box,flags[(j+10)%5],j*.46,3.73+.0077*j*j,z,.37,.53,.017,.16,j*.04,j*.038)
+  }
+ }else if(r===2){
+  for(const d of [-1,1])for(let j=0;j<7;j++){
+   const z=-16+d*(1.27+.093*j)
+   curve(root,j%2?wood:0x62512a,.066,[[11,0,z],[15,1+j*.13,z+.25],[20,.94,z],[27,1+j*.07,z-.4],[35,-.62,z]],.54)
+  }
+  for(let j=0;j<92;j++)add(trunk,0x637a36,12+j*.25,.83,-16+(j%2?1.3:-1.3),.038,1.06,.038,.17,j,.27)
+ }else if(r===3){
+  // Stepped basalt bastion beyond the eastern shore.
+  for(let j=0;j<18;j++){
+   const a=j*Math.PI/9
+   for(let k=0;k<9;k++)add(box,k%2?stone:0x433d38,31+6*Math.sin(a),k-.74,-9+6*Math.cos(a),2.14,.96,1.13,0,a)
+   add(box,stone,31+6*Math.sin(a),8.19,-9+6*Math.cos(a),1.12,1.04,1.12,0,a)
+  }
+ }else{
+  // Carved granite pavilion and stepped river landing.
+  for(let j=0;j<11;j++)add(box,stone,14+j*.58,1-j*.14,3,.74,.24,9+j*.28)
+  for(let i=-2;i<=2;i++)for(const x of [11,14]){
+   for(let j=0;j<8;j++){
+    const w=j===0||j>5?.68:.42
+    add(box,stone,x,.78+j*.54,3+i*1.89,w,.54,w,0,j===3?.78:0)
+   }
+  }
+  for(let j=0;j<4;j++)add(box,stone,12.5,5.04+j*.25,3,5.57-j*.54,.28,10.77-j*.44)
+ }
  for(const [geometry,byColor] of batches)for(const [color,matrices] of byColor){
  const mat=material(color,color===0xffbf54?1.35:0)
- if(geometry===blade)mat.side=T.DoubleSide
- const inst=new T.InstancedMesh(geometry,mat,matrices.length)
- matrices.forEach((v,i)=>inst.setMatrixAt(i,v))
- inst.castShadow=geometry!==blade;inst.receiveShadow=true;root.add(inst)
+ const surface=mat.clone()
+ const plant=geometry===blade||geometry===spray||geometry===frond||geometry===flower
+ if(plant)windMaterial(surface,geometry===frond||geometry===spray)
+ else if(!surface.emissiveIntensity){
+ surface.map=surface.bumpMap=geometry===trunk||color===wood?bark:masonry
+ surface.bumpScale=geometry===trunk?.039:.021
+ }
+ // Cull foliage in patches so grass behind the camera skips the vertex shader.
+ const patches=new Map<number,T.Matrix4[]>()
+ for(const matrix of matrices){
+ const e=matrix.elements
+ const key=plant?Math.floor(e[12]/24)*100+Math.floor(e[14]/24):0
+ if(!patches.has(key))patches.set(key,[])
+ patches.get(key)!.push(matrix)
+ }
+ for(const patch of patches.values()){
+ const inst=new T.InstancedMesh(geometry,surface,patch.length)
+ patch.forEach((v,i)=>inst.setMatrixAt(i,v))
+ inst.castShadow=!plant||geometry===frond||quality>=3&&geometry===spray
+ inst.receiveShadow=true;root.add(inst)
+ if(plant){inst.visible=false;pending.push(inst)}
+ }
  }
  // Three carved waystones, the field chest and the great gate.
  for(const i of [2,3,8]){
@@ -153,15 +263,25 @@ export function decorate(scene:T.Object3D,index:number,quality:number){
  part(root,wood,cx,y(cx,cz)+.43,cz,1.48,.87,.82,box)
  for(const d of [-1,1])part(root,0xc39851,cx+d*.46,y(cx,cz)+.43,cz,.09,.92,.87,box,0,.65)
  const npc=group(root,-9,y(-9,16),16)
- part(npc,0xd0773a,0,.77,0,.41,1.48,.4,crown)
- part(npc,0x814226,0,1.48,0,.163,.23,.18)
- part(npc,0xefe0bb,0,1.65,0,.21,.097,.21)
- for(const d of [-1,1])curve(npc,wood,.068,[[d*.16,1.27,0],[d*.31,1,.08],[d*.18,.9,.22]],.85)
+ npc.rotation.y=1.12
+ const robe=[0xab512c,0x76313b,0x30525a,0xd07e2f,0x9a3447][r]
+ part(npc,robe,0,0,0,1,1,1,profile([[0,0,0],[.06,.29,.24],[.47,.25,.21],[.89,.196,.132],[1.27,.235,.148],[1.36,.183,.119],[1.4,0,0]],.057))
+ part(npc,0x9f5d38,0,1.49,0,.113,.162,.132)
+ part(npc,0x503224,0,1.412,.047,.101,.102,.099)
+ for(let i=0;i<4;i++)part(npc,0xefe0bb,0,1.604+.024*i,0,.151-.012*i,.043,.155).rotation.z=.16*Math.cos(i)
+ for(const d of [-1,1]){
+ part(npc,0x211d18,d*.047,1.51,.118,.016,.009,.012)
+ curve(npc,robe,.085,[[d*.17,1.27,0],[d*.29,1.05,.08],[d*.18,.95,.22]],.72)
+ part(npc,0x9f5d38,d*.166,.933,.25,.054,.069,.066)
+ curve(npc,0xd7a34a,.014,[[d*.139,1.36,.082],[d*.124,1.22,.141],[0,1.07,.161]],1)
+ }
  const ring=monuments(root,index,y)
- return {root,solids,tex,ring}
+ const spawn=new T.Vector3(0,1,20)
+ for(const patch of pending)patch.computeBoundingSphere()
+ pending.sort((a,b)=>b.boundingSphere!.center.distanceToSquared(spawn)-a.boundingSphere!.center.distanceToSquared(spawn))
+ function reveal(){
+  for(let i=0;i<8&&pending.length;i++)pending.pop()!.visible=true
+ }
+ reveal()
+ return {root,solids,ring,reveal,groundMaterial:land.material,dispose(){tex.dispose();bark.dispose();masonry.dispose()}}
 }
-
-
-
-
-
